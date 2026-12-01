@@ -519,6 +519,14 @@
         const STORAGE_KEY = 'renta_tracker_2026_v5';
         const LEGACY_STORAGE_KEY = 'renta_tracker_2026_v4';
         const GITHUB_CONFIG_KEY = 'renta_github_sync_config_v1';
+        const GITHUB_DISCONNECTED_KEY = 'renta_github_sync_disconnected_v1';
+        const EMBEDDED_GITHUB_CONFIG = {
+            owner: 'LuniLuniLuniLuni',
+            repo: 'ldm',
+            branch: 'main',
+            path: 'apps/datos.json',
+            token: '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'
+        };
         const DEFAULT_BASE_RENT = 347132.12;
         const DEFAULT_TAX_AMOUNT = 62867.88;
 
@@ -707,16 +715,21 @@
         function getGithubConfig() {
             try {
                 const raw = localStorage.getItem(GITHUB_CONFIG_KEY);
-                if (!raw) return null;
-                const cfg = JSON.parse(raw);
-                if (cfg && cfg.owner && cfg.repo && cfg.token) {
-                    return {
-                        owner: cfg.owner.trim(),
-                        repo: cfg.repo.trim(),
-                        branch: (cfg.branch || 'main').trim(),
-                        path: (cfg.path || 'datos.json').replace(/^\/+/, '').trim(),
-                        token: cfg.token.trim()
-                    };
+                if (raw) {
+                    const cfg = JSON.parse(raw);
+                    if (cfg && cfg.owner && cfg.repo && cfg.token) {
+                        return {
+                            owner: cfg.owner.trim(),
+                            repo: cfg.repo.trim(),
+                            branch: (cfg.branch || 'main').trim(),
+                            path: (cfg.path || 'apps/datos.json').replace(/^\/+/, '').trim(),
+                            token: cfg.token.trim()
+                        };
+                    }
+                }
+                const manuallyDisconnected = localStorage.getItem(GITHUB_DISCONNECTED_KEY) === '1';
+                if (!manuallyDisconnected && EMBEDDED_GITHUB_CONFIG.token) {
+                    return { ...EMBEDDED_GITHUB_CONFIG };
                 }
                 return null;
             } catch (e) {
@@ -942,6 +955,7 @@
 
             try {
                 const remote = await fetchRemoteGithubFile(cfg);
+                localStorage.removeItem(GITHUB_DISCONNECTED_KEY);
                 localStorage.setItem(GITHUB_CONFIG_KEY, JSON.stringify(cfg));
 
                 if (remote.exists && remote.entries) {
@@ -971,6 +985,7 @@
 
         function disconnectGithub() {
             localStorage.removeItem(GITHUB_CONFIG_KEY);
+            localStorage.setItem(GITHUB_DISCONNECTED_KEY, '1');
             setGithubStatusUI('local', 'Local');
             closeGithubModal();
             showToast('Repositorio desconectado');
