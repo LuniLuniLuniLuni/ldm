@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- Configuración PWA y Safari iOS para usar como App nativa -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mi Renta">
+    <meta name="theme-color" content="#0284C7">
+    <title>Pagos de Alquiler</title>
+
+    <!-- Ícono dinámico para pantalla de inicio de iPhone (SVG data URI) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230284C7'/%3E%3Cpath d='M90 42L40 84h16v54h26v-32h16v32h26V84h16L90 42z' fill='%23ffffff'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --sky-primary: #0284C7;
+            --sky-dark: #0369A1;
+            --sky-bg: #F0F9FF;
+            --sky-container: #E0F2FE;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            background-color: var(--sky-bg);
+            color: #1E293B;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+
+        input, select, textarea {
+            user-select: auto;
+            -webkit-user-select: auto;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .animate-modal {
+            animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F0F9FF] text-[#1E293B]">
+
+    <!-- ========================================================= -->
+    <!-- HEADER SUPERIOR CELESTE                                   -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-30 bg-[#0284C7] text-white shadow-sm pt-[env(safe-area-inset-top,12px)]">
+        <div class="max-w-md mx-auto px-4 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2 min-w-0">
+                <button type="button" onclick="openBackupModal()" aria-label="Opciones y respaldo" class="p-1.5 -ml-1.5 rounded-full active:bg-white/15 transition flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <h1 class="text-[17.5px] font-semibold tracking-[-0.01em] truncate">Pagos de alquiler</h1>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="github-status-btn" onclick="openGithubModal()" aria-label="Sincronización con GitHub" class="flex items-center gap-1 bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold rounded-full px-2.5 py-1.5 border border-white/25 transition active:scale-95 cursor-pointer">
+                    <span id="github-status-dot" class="w-2 h-2 rounded-full bg-slate-200"></span>
+                    <span id="github-status-label">Local</span>
+                </button>
+
+                <select id="year-filter" onchange="renderRentList()" aria-label="Filtrar por año" class="bg-white/15 text-white text-[12px] font-semibold rounded-full px-2.5 py-1.5 border border-white/25 focus:outline-none appearance-none text-center cursor-pointer">
+                    <option value="all" class="text-slate-800">Todos</option>
+                    <option value="2025" class="text-slate-800">2025</option>
+                    <option value="2026" selected class="text-slate-800">2026</option>
+                    <option value="2027" class="text-slate-800">2027</option>
+                </select>
+
+                <button type="button" onclick="openFormModal()" aria-label="Agregar cuota" class="w-8 h-8 rounded-full bg-white text-[#0284C7] font-bold flex items-center justify-center shadow-sm active:scale-95 transition shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- CONTENIDO PRINCIPAL                                       -->
+    <!-- ========================================================= -->
+    <main class="flex-1 w-full max-w-md mx-auto px-4 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom,16px))]">
+
+        <!-- Tarjeta Contenedora Celeste -->
+        <section class="bg-[#E0F2FE]/85 rounded-[24px] p-4 sm:p-5 shadow-[0_2px_12px_rgba(2,132,199,0.06)] border border-[#BAE6FD]/60">
+
+            <div class="flex items-center justify-between mb-3.5 px-0.5">
+                <h2 class="text-[20px] font-bold text-[#0F172A] tracking-[-0.02em]">Talones disponibles</h2>
+                <span id="summary-badge" class="text-[12px] font-semibold text-[#0369A1] bg-white/80 px-2.5 py-0.5 rounded-full">
+                    Al día ✓
+                </span>
+            </div>
+
+            <button type="button" onclick="openFormModal()" class="w-full py-3.5 px-5 rounded-full bg-[#0284C7] active:bg-[#0369A1] text-white font-semibold text-[15px] tracking-[-0.01em] shadow-[0_3px_10px_rgba(2,132,199,0.28)] transition active:scale-[0.985] mb-3.5 flex items-center justify-center gap-2">
+                <span>Registrar pago / Agregar mes</span>
+            </button>
+
+            <div class="grid grid-cols-3 gap-1.5 bg-[#BAE6FD]/60 p-1 rounded-full mb-4 text-[12.5px] font-semibold">
+                <button type="button" onclick="setStatusFilter('all')" data-filter="all" class="filter-tab py-1.5 rounded-full bg-white text-[#0284C7] shadow-xs transition">
+                    Todos
+                </button>
+                <button type="button" onclick="setStatusFilter('pending')" data-filter="pending" class="filter-tab py-1.5 rounded-full text-[#0369A1] transition">
+                    Pendientes
+                </button>
+                <button type="button" onclick="setStatusFilter('paid')" data-filter="paid" class="filter-tab py-1.5 rounded-full text-[#0369A1] transition">
+                    Pagados
+                </button>
+            </div>
+
+            <div id="rent-cards-container" class="space-y-3"></div>
+
+            <div id="empty-state" class="hidden bg-white/90 rounded-2xl p-6 text-center my-2">
+                <p class="text-[15px] font-semibold text-slate-700 mb-1">No hay registros en esta vista</p>
+                <p class="text-[13px] text-slate-500">Tocá el botón celeste de arriba para agregar una cuota mensual.</p>
+            </div>
+        </section>
+
+        <!-- Resumen anual -->
+        <section class="mt-4 bg-white rounded-[20px] p-4 border border-[#E0F2FE] shadow-[0_1px_4px_rgba(2,132,199,0.04)] flex items-center justify-between">
+            <div>
+                <p class="text-[12px] font-medium text-slate-500">Total abonado en el período</p>
+                <p id="total-paid-year" class="text-[18px] font-bold text-[#0F172A] mt-0.5">$ 0</p>
+            </div>
+            <button type="button" onclick="openBackupModal()" class="text-[12.5px] font-semibold text-[#0284C7] bg-[#F0F9FF] px-3.5 py-2 rounded-full active:bg-[#E0F2FE] transition">
+                Respaldo JSON
+            </button>
+        </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: AGREGAR / EDITAR CUOTA DE RENTA                  -->
+    <!-- ========================================================= -->
+    <div id="form-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="animate-modal w-full max-w-md bg-white rounded-t-[24px] sm:rounded-[24px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 id="form-modal-title" class="text-[18px] font-bold text-slate-900">Nueva cuota de alquiler</h3>
+                    <p id="form-quarter-hint" class="text-[11.5px] font-medium text-[#0284C7] mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <form id="rent-form" onsubmit="handleFormSubmit(event)" class="space-y-3.5">
+                <input type="hidden" id="entry-id">
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Mes</label>
+                        <select id="entry-month" onchange="updateLiveFormTotal()" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[14px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                            <option value="enero">enero</option>
+                            <option value="febrero">febrero</option>
+                            <option value="marzo">marzo</option>
+                            <option value="abril">abril</option>
+                            <option value="mayo">mayo</option>
+                            <option value="junio">junio</option>
+                            <option value="julio">julio</option>
+                            <option value="agosto">agosto</option>
+                            <option value="septiembre">septiembre</option>
+                            <option value="octubre">octubre</option>
+                            <option value="noviembre">noviembre</option>
+                            <option value="diciembre">diciembre</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Año</label>
+                        <input id="entry-year" type="number" min="2020" max="2035" value="2026" oninput="updateLiveFormTotal()" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[14px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Alquiler base ($)</label>
+                        <input id="entry-base-amount" type="text" inputmode="decimal" placeholder="347132,12" oninput="updateLiveFormTotal()" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[15px] font-bold text-slate-900 focus:outline-none focus:border-[#0284C7]">
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Impuestos ($)</label>
+                        <input id="entry-tax-amount" type="text" inputmode="decimal" placeholder="62867,88" oninput="updateLiveFormTotal()" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[15px] font-bold text-slate-900 focus:outline-none focus:border-[#0284C7]">
+                    </div>
+                </div>
+
+                <div class="bg-[#F0F9FF] border border-[#BAE6FD] rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+                    <div>
+                        <span class="text-[12.5px] font-semibold text-[#0369A1] block">Total del mes</span>
+                        <span class="text-[10.5px] text-slate-500">Ventana 01 al 20 (+3% c/5 días)</span>
+                    </div>
+                    <span id="form-live-total" class="text-[16.5px] font-extrabold text-[#0284C7]">$ 410.000</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Límite sin mora / Cierre</label>
+                        <input id="entry-due-date" type="date" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Modalidad</label>
+                        <select id="entry-method" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                            <option value="Transferencia">Transferencia</option>
+                            <option value="Débito Automático">Débito Automático</option>
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Mercado Pago">Mercado Pago</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[12px] font-semibold text-slate-600 mb-1">Estado del pago</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="entry-status" value="pending" checked onchange="toggleFormPaidDateField()" class="peer sr-only">
+                            <div class="text-center py-2.5 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-600 peer-checked:bg-[#FEF3C7] peer-checked:border-amber-400 peer-checked:text-[#B45309] transition">
+                                Pendiente !
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="entry-status" value="paid" onchange="toggleFormPaidDateField()" class="peer sr-only">
+                            <div class="text-center py-2.5 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
+                                Pagado ✓
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="form-paid-date-wrapper" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex-1">
+                            <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Fecha efectiva de pago</label>
+                            <input id="entry-paid-date" type="date" onchange="updateLiveFormTotal()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-[13.5px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        </div>
+                        <div id="form-mora-badge" class="text-right shrink-0 pt-4">
+                            <span class="inline-block text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">En término (0%)</span>
+                        </div>
+                    </div>
+                    <p id="form-mora-detail" class="text-[11px] text-slate-500 mt-1.5">Días 01 al 05 sin recargo · Días 06 al 20 aplica +3% cada 5 días.</p>
+                </div>
+
+                <div>
+                    <label class="block text-[12px] font-semibold text-slate-600 mb-1">Notas / Comprobante (opcional)</label>
+                    <input id="entry-notes" type="text" placeholder="Ej: Transferencia enviada, expensas incluidas..." class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                </div>
+
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeFormModal()" class="flex-1 py-3 rounded-full bg-slate-100 text-slate-700 font-semibold text-[14px]">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-full bg-[#0284C7] active:bg-[#0369A1] text-white font-semibold text-[14px] shadow-sm">
+                        Guardar cuota
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: DETALLE Y ACCIÓN RÁPIDA DE PAGO                  -->
+    <!-- ========================================================= -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="animate-modal w-full max-w-md bg-white rounded-t-[24px] sm:rounded-[24px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+            <div class="flex items-start justify-between mb-3">
+                <div>
+                    <span id="detail-badge" class="inline-block text-[12px] font-semibold px-3 py-1 rounded-full bg-[#E0F2FE] text-[#0284C7] mb-2">
+                        Transferencia
+                    </span>
+                    <h3 id="detail-title" class="text-[20px] font-bold text-slate-900 leading-tight">
+                        Cuota mensual diciembre 2026
+                    </h3>
+                    <p id="detail-due" class="text-[13px] text-slate-500 mt-1">Ventana de pago: 01/12 al 20/12/2026</p>
+                </div>
+                <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <div id="detail-summary-box" class="bg-[#F0F9FF] border border-[#BAE6FD] rounded-2xl p-4 my-3.5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p id="detail-amount-label" class="text-[12px] font-medium text-slate-500">Monto total</p>
+                        <p id="detail-amount" class="text-[24px] font-extrabold text-slate-900">$ 410.000</p>
+                    </div>
+                    <span id="detail-status-pill" class="px-3 py-1 rounded-full text-[12.5px] font-bold">
+                        Pendiente !
+                    </span>
+                </div>
+                <div id="detail-breakdown" class="mt-2.5 pt-2.5 border-t border-slate-200/70 space-y-1 text-[12px] text-slate-600">
+                    <span>Base: $ 347.132,12</span>
+                    <span>Impuestos: $ 62.867,88</span>
+                </div>
+            </div>
+
+            <!-- Selector rápido de fecha de pago cuando está pendiente -->
+            <div id="detail-pending-payment-box" class="hidden bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5 mb-3.5">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <label for="detail-pay-date-input" class="block text-[12px] font-bold text-amber-900">Fecha en que abonás</label>
+                        <p id="detail-pay-preview-text" class="text-[11.5px] font-medium text-amber-700 mt-0.5">Día 1: en término (0% recargo)</p>
+                    </div>
+                    <input id="detail-pay-date-input" type="date" onchange="previewDetailPaymentDate()" class="bg-white border border-amber-300 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                </div>
+            </div>
+
+            <div id="detail-extra-info" class="space-y-1.5 text-[13.5px] text-slate-600 mb-4 px-1"></div>
+
+            <button type="button" id="toggle-paid-btn" onclick="togglePaidStatus()" class="w-full py-3.5 px-5 rounded-full font-bold text-[15px] text-white bg-[#0284C7] active:bg-[#0369A1] shadow-sm transition mb-2.5 flex items-center justify-center gap-2">
+                Confirmar pago ahora ✓
+            </button>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="editCurrentDetail()" class="py-2.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[13.5px] active:bg-slate-200 transition">
+                    Editar datos
+                </button>
+                <button type="button" onclick="confirmDeleteEntry(event)" class="py-2.5 rounded-full bg-rose-50 text-rose-600 font-semibold text-[13.5px] active:bg-rose-100 transition">
+                    Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: RESPALDO E INSTRUCCIONES SAFARI IPHONE          -->
+    <!-- ========================================================= -->
+    <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="animate-modal w-full max-w-md bg-white rounded-t-[24px] sm:rounded-[24px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-[18px] font-bold text-slate-900">Opciones y Respaldo</h3>
+                <button type="button" onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <div class="bg-[#F0F9FF] border border-[#BAE6FD] rounded-2xl p-3.5 mb-4 text-[12.5px] text-[#0369A1] leading-relaxed">
+                <p class="font-bold text-[#0284C7] mb-1">Reglas de ajuste y mora:</p>
+                <p>• <strong>Suba trimestral:</strong> +5% base y +2% impuestos cada 3 meses (tope $ 410.000).<br>• <strong>Ventana de pago:</strong> Del 01 al 20 de cada mes. Días 01–05 sin recargo; a partir del día 06 suma <strong>+3% cada 5 días</strong> por mora.</p>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[12px] font-semibold text-slate-600 mb-1">Copia de seguridad (JSON)</label>
+                    <textarea id="backup-json-area" rows="4" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[11px] font-mono text-slate-700 focus:outline-none focus:border-[#0284C7]"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="copyBackupJSON()" class="py-2.5 px-3 rounded-full bg-[#0284C7] text-white font-semibold text-[13px] active:bg-[#0369A1]">
+                        Copiar respaldo
+                    </button>
+                    <button type="button" onclick="importBackupJSON()" class="py-2.5 px-3 rounded-full bg-slate-100 text-slate-700 font-semibold text-[13px] active:bg-slate-200">
+                        Restaurar JSON
+                    </button>
+                </div>
+                <button type="button" onclick="resetDefault2026Schedule()" class="w-full py-2.5 px-3 rounded-full bg-[#E0F2FE] text-[#0369A1] font-semibold text-[12.5px] active:bg-[#BAE6FD] transition">
+                    Restaurar cronograma trimestral 2026
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: CONFIGURACIÓN DE BASE DE DATOS EN GITHUB         -->
+    <!-- ========================================================= -->
+    <div id="github-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="animate-modal w-full max-w-md bg-white rounded-t-[24px] sm:rounded-[24px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-[18px] font-bold text-slate-900">Base de datos GitHub</h3>
+                </div>
+                <button type="button" onclick="closeGithubModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <p class="text-[12.5px] text-slate-600 leading-relaxed mb-3.5">
+                Conectá tu repositorio para guardar y sincronizar <strong>datos.json</strong> automáticamente cada vez que registrás o editás un pago.
+            </p>
+
+            <form id="github-config-form" onsubmit="handleGithubConfigSave(event)" class="space-y-3">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Usuario / Owner</label>
+                        <input id="gh-owner" type="text" required placeholder="tu-usuario" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                    </div>
+                    <div>
+                        <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Repositorio</label>
+                        <input id="gh-repo" type="text" required placeholder="mi-renta" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Rama (Branch)</label>
+                        <input id="gh-branch" type="text" value="main" required placeholder="main" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                    </div>
+                    <div>
+                        <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Archivo JSON</label>
+                        <input id="gh-path" type="text" value="datos.json" required placeholder="datos.json" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Personal Access Token (PAT)</label>
+                    <input id="gh-token" type="password" required placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] font-mono text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                    <p class="text-[11px] text-slate-500 mt-1">
+                        Requiere permiso <strong>Contents: Read and write</strong> sobre este repositorio. Se guarda solo en este dispositivo.
+                    </p>
+                </div>
+
+                <div id="gh-feedback-box" class="hidden rounded-xl p-2.5 text-[12px] font-medium"></div>
+
+                <div class="pt-1 space-y-2">
+                    <button type="submit" id="gh-sync-now-btn" class="w-full py-3 px-4 rounded-full bg-[#0284C7] active:bg-[#0369A1] text-white font-semibold text-[14px] shadow-sm transition">
+                        Probar y Sincronizar ahora
+                    </button>
+                    <button type="button" id="gh-disconnect-btn" onclick="disconnectGithub()" class="hidden w-full py-2.5 px-4 rounded-full bg-rose-50 text-rose-600 font-semibold text-[13px] active:bg-rose-100 transition">
+                        Desconectar repositorio
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast de notificación flotante -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-slate-900/90 text-white text-[13px] font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+        Guardado correctamente
+    </div>
+
+    <script>
+        // =========================================================
+        // ESTADO Y DATOS INICIALES (localStorage + GitHub API)
+        // =========================================================
+        const STORAGE_KEY = 'renta_tracker_2026_v5';
+        const LEGACY_STORAGE_KEY = 'renta_tracker_2026_v4';
+        const GITHUB_CONFIG_KEY = 'renta_github_sync_config_v1';
+        const DEFAULT_BASE_RENT = 347132.12;
+        const DEFAULT_TAX_AMOUNT = 62867.88;
+
+        const MONTHS_ORDER = {
+            'enero': 1, 'febrero': 2, 'marzo': 3, 'abril': 4,
+            'mayo': 5, 'junio': 6, 'julio': 7, 'agosto': 8,
+            'septiembre': 9, 'octubre': 10, 'noviembre': 11, 'diciembre': 12
+        };
+
+        function parseDateParts(dateStr) {
+            if (!dateStr) return null;
+            if (dateStr.includes('-')) {
+                const parts = dateStr.split('-');
+                if (parts.length !== 3) return null;
+                return {
+                    year: parseInt(parts[0], 10),
+                    month: parseInt(parts[1], 10),
+                    day: parseInt(parts[2], 10)
+                };
+            }
+            if (dateStr.includes('/')) {
+                const parts = dateStr.split('/');
+                if (parts.length !== 3) return null;
+                return {
+                    day: parseInt(parts[0], 10),
+                    month: parseInt(parts[1], 10),
+                    year: parseInt(parts[2], 10)
+                };
+            }
+            return null;
+        }
+
+        function extractDayFromDateStr(dateStr) {
+            const parsed = parseDateParts(dateStr);
+            return parsed ? parsed.day : 1;
+        }
+
+        function evaluatePaymentTiming(paidDateStr, targetMonthName, targetYear) {
+            const parsed = parseDateParts(paidDateStr);
+            const targetMonth = MONTHS_ORDER[targetMonthName] || 1;
+            const targetYr = Number(targetYear);
+
+            if (!parsed || !targetYr) {
+                return { rate: 0, isLate: false, isEarly: false, day: 1 };
+            }
+
+            if (parsed.year < targetYr || (parsed.year === targetYr && parsed.month < targetMonth)) {
+                return { rate: 0, isLate: false, isEarly: true, day: parsed.day };
+            }
+
+            if (parsed.year > targetYr || (parsed.year === targetYr && parsed.month > targetMonth)) {
+                return { rate: 0.12, isLate: true, isEarly: false, day: parsed.day };
+            }
+
+            const day = parsed.day;
+            let rate = 0;
+            if (day <= 5) rate = 0;
+            else if (day <= 10) rate = 0.03;
+            else if (day <= 15) rate = 0.06;
+            else if (day <= 20) rate = 0.09;
+            else rate = 0.12;
+
+            return {
+                rate,
+                isLate: rate > 0,
+                isEarly: false,
+                day
+            };
+        }
+
+        function computeEntryTotals(baseAmount, taxAmount, status, paidDateStr, targetMonthName, targetYear) {
+            const subtotal = Number((baseAmount + taxAmount).toFixed(2));
+            if (status !== 'paid' || !paidDateStr) {
+                return {
+                    subtotal,
+                    lateFeeRate: 0,
+                    lateFeeAmount: 0,
+                    totalAmount: subtotal,
+                    isLate: false,
+                    isEarly: false
+                };
+            }
+            const timing = evaluatePaymentTiming(paidDateStr, targetMonthName, targetYear);
+            const lateFeeRate = timing.rate;
+            const lateFeeAmount = Number((subtotal * lateFeeRate).toFixed(2));
+            const totalAmount = Number((subtotal + lateFeeAmount).toFixed(2));
+            return {
+                subtotal,
+                lateFeeRate,
+                lateFeeAmount,
+                totalAmount,
+                isLate: timing.isLate,
+                isEarly: timing.isEarly
+            };
+        }
+
+        function buildDefault2026Entries() {
+            const monthsConfig = [
+                { month: 'enero', num: '01', base: 299865.78, tax: 59241.81, status: 'paid', paidDate: '02/01/2026', method: 'Transferencia', note: 'Trimestre 1 · Abonado en término' },
+                { month: 'febrero', num: '02', base: 299865.78, tax: 59241.81, status: 'paid', paidDate: '04/02/2026', method: 'Transferencia', note: 'Trimestre 1 · Abonado en término' },
+                { month: 'marzo', num: '03', base: 299865.78, tax: 59241.81, status: 'paid', paidDate: '11/03/2026', method: 'Débito Automático', note: 'Trimestre 1 · Pago día 11 (+6% recargo por mora)' },
+                { month: 'abril', num: '04', base: 314859.07, tax: 60426.65, status: 'paid', paidDate: '01/04/2026', method: 'Débito Automático', note: 'Trimestre 2 · Ajuste +5% base / +2% imp.' },
+                { month: 'mayo', num: '05', base: 314859.07, tax: 60426.65, status: 'paid', paidDate: '05/05/2026', method: 'Transferencia', note: 'Trimestre 2 · Abonado en término' },
+                { month: 'junio', num: '06', base: 314859.07, tax: 60426.65, status: 'paid', paidDate: '18/06/2026', method: 'Transferencia', note: 'Trimestre 2 · Pago día 18 (+9% recargo por mora)' },
+                { month: 'julio', num: '07', base: 330602.02, tax: 61635.18, status: 'paid', paidDate: '02/07/2026', method: 'Transferencia', note: 'Trimestre 3 · Ajuste +5% base / +2% imp.' },
+                { month: 'agosto', num: '08', base: 330602.02, tax: 61635.18, status: 'paid', paidDate: '08/08/2026', method: 'Débito Automático', note: 'Trimestre 3 · Pago día 8 (+3% recargo por mora)' },
+                { month: 'septiembre', num: '09', base: 330602.02, tax: 61635.18, status: 'paid', paidDate: '03/09/2026', method: 'Débito Automático', note: 'Trimestre 3 · Abonado en término' },
+                { month: 'octubre', num: '10', base: 347132.12, tax: 62867.88, status: 'paid', paidDate: '13/10/2026', method: 'Transferencia', note: 'Trimestre 4 · Pago día 13 (+6% recargo por mora)' },
+                { month: 'noviembre', num: '11', base: 347132.12, tax: 62867.88, status: 'paid', paidDate: '04/11/2026', method: 'Débito Automático', note: 'Trimestre 4 · Abonado en término' },
+                { month: 'diciembre', num: '12', base: 347132.12, tax: 62867.88, status: 'pending', paidDate: '', method: 'Transferencia', note: 'Trimestre 4 · Ventana habilitada del 01 al 20' }
+            ];
+
+            return monthsConfig.map(m => {
+                const calc = computeEntryTotals(m.base, m.tax, m.status, m.paidDate, m.month, 2026);
+                return {
+                    id: `rent-2026-${m.num}`,
+                    month: m.month,
+                    year: 2026,
+                    baseAmount: m.base,
+                    taxAmount: m.tax,
+                    lateFeeRate: calc.lateFeeRate,
+                    lateFeeAmount: calc.lateFeeAmount,
+                    amount: calc.totalAmount,
+                    dueDate: `2026-${m.num}-20`,
+                    method: m.method,
+                    status: m.status,
+                    paidDate: m.paidDate,
+                    notes: m.note
+                };
+            });
+        }
+
+        const DEFAULT_ENTRIES = buildDefault2026Entries();
+
+        let rentEntries = [];
+        let currentStatusFilter = 'all';
+        let selectedEntryId = null;
+
+        function normalizeEntry(item) {
+            const base = Number(item.baseAmount ?? item.amount ?? 0);
+            const tax = Number(item.taxAmount ?? 0);
+            const calc = computeEntryTotals(base, tax, item.status, item.paidDate, item.month, item.year);
+            return {
+                ...item,
+                baseAmount: base,
+                taxAmount: tax,
+                lateFeeRate: calc.lateFeeRate,
+                lateFeeAmount: calc.lateFeeAmount,
+                amount: calc.totalAmount
+            };
+        }
+
+        function loadEntries() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+                if (raw) {
+                    rentEntries = JSON.parse(raw).map(normalizeEntry);
+                    saveLocalOnly();
+                } else {
+                    rentEntries = DEFAULT_ENTRIES.map(normalizeEntry);
+                    saveLocalOnly();
+                }
+            } catch (e) {
+                rentEntries = DEFAULT_ENTRIES.map(normalizeEntry);
+            }
+        }
+
+        function saveLocalOnly() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(rentEntries));
+            } catch (e) {
+                showToast('No se pudo guardar localmente');
+            }
+        }
+
+        function saveEntries(syncRemote = true) {
+            saveLocalOnly();
+            if (syncRemote && getGithubConfig()) {
+                pushEntriesToGithub();
+            }
+        }
+
+        // =========================================================
+        // SINCRONIZACIÓN BIDIRECCIONAL CON GITHUB API (datos.json)
+        // =========================================================
+        function getGithubConfig() {
+            try {
+                const raw = localStorage.getItem(GITHUB_CONFIG_KEY);
+                if (!raw) return null;
+                const cfg = JSON.parse(raw);
+                if (cfg && cfg.owner && cfg.repo && cfg.token) {
+                    return {
+                        owner: cfg.owner.trim(),
+                        repo: cfg.repo.trim(),
+                        branch: (cfg.branch || 'main').trim(),
+                        path: (cfg.path || 'datos.json').replace(/^\/+/, '').trim(),
+                        token: cfg.token.trim()
+                    };
+                }
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function setGithubStatusUI(state, customText = null) {
+            const dot = document.getElementById('github-status-dot');
+            const label = document.getElementById('github-status-label');
+            if (!dot || !label) return;
+
+            if (state === 'local') {
+                dot.className = 'w-2 h-2 rounded-full bg-slate-200';
+                label.textContent = customText || 'Local';
+            } else if (state === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-pulse';
+                label.textContent = customText || 'Sincronizando...';
+            } else if (state === 'synced') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-300';
+                label.textContent = customText || 'Sincronizado ✓';
+            } else if (state === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                label.textContent = customText || 'Error';
+            }
+        }
+
+        function encodeBase64UTF8(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        function decodeBase64UTF8(b64) {
+            const clean = b64.replace(/\s/g, '');
+            const binary = atob(clean);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        function buildGithubContentsUrl(cfg, includeRef = true) {
+            const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
+            const base = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
+            if (!includeRef) return base;
+            return `${base}?ref=${encodeURIComponent(cfg.branch)}&_t=${Date.now()}`;
+        }
+
+        async function fetchRemoteGithubFile(cfg) {
+            const res = await fetch(buildGithubContentsUrl(cfg, true), {
+                method: 'GET',
+                cache: 'no-store',
+                headers: {
+                    'Authorization': `Bearer ${cfg.token}`,
+                    'Accept': 'application/vnd.github+json',
+                    'X-GitHub-Api-Version': '2022-11-28'
+                }
+            });
+
+            if (res.status === 404) {
+                return { exists: false, sha: null, entries: null };
+            }
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || `Error HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+            const decodedText = decodeBase64UTF8(data.content || '');
+            const parsed = JSON.parse(decodedText);
+            const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cuotas) ? parsed.cuotas : null);
+
+            if (!list) {
+                throw new Error('El archivo remoto no contiene una lista válida');
+            }
+
+            return {
+                exists: true,
+                sha: data.sha,
+                entries: list.map(normalizeEntry)
+            };
+        }
+
+        async function pushEntriesToGithub(explicitConfig = null, showFeedback = true) {
+            const cfg = explicitConfig || getGithubConfig();
+            if (!cfg) return false;
+
+            setGithubStatusUI('syncing', 'Guardando...');
+
+            try {
+                let currentSha = null;
+                try {
+                    const checkRes = await fetch(buildGithubContentsUrl(cfg, true), {
+                        method: 'GET',
+                        cache: 'no-store',
+                        headers: {
+                            'Authorization': `Bearer ${cfg.token}`,
+                            'Accept': 'application/vnd.github+json',
+                            'X-GitHub-Api-Version': '2022-11-28'
+                        }
+                    });
+                    if (checkRes.ok) {
+                        const checkData = await checkRes.json();
+                        currentSha = checkData.sha || null;
+                    }
+                } catch (_) {}
+
+                const jsonContent = JSON.stringify(rentEntries, null, 2);
+                const payload = {
+                    message: `Actualizar ${cfg.path} (${getTodayFormatted()})`,
+                    content: encodeBase64UTF8(jsonContent),
+                    branch: cfg.branch
+                };
+                if (currentSha) {
+                    payload.sha = currentSha;
+                }
+
+                const putRes = await fetch(buildGithubContentsUrl(cfg, false), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json',
+                        'X-GitHub-Api-Version': '2022-11-28'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!putRes.ok) {
+                    const errData = await putRes.json().catch(() => ({}));
+                    throw new Error(errData.message || `Error HTTP ${putRes.status}`);
+                }
+
+                setGithubStatusUI('synced', 'Sincronizado ✓');
+                if (showFeedback) {
+                    showToast('Guardado en GitHub ✓');
+                }
+                return true;
+            } catch (err) {
+                setGithubStatusUI('error', 'Error');
+                if (showFeedback) {
+                    showToast(`Error GitHub: ${err.message}`);
+                }
+                throw err;
+            }
+        }
+
+        async function syncFromGithubOnLoad() {
+            const cfg = getGithubConfig();
+            if (!cfg) {
+                setGithubStatusUI('local', 'Local');
+                return;
+            }
+
+            setGithubStatusUI('syncing', 'Sincronizando...');
+            try {
+                const remote = await fetchRemoteGithubFile(cfg);
+                if (remote.exists && remote.entries) {
+                    rentEntries = remote.entries;
+                    saveLocalOnly();
+                    renderRentList();
+                    setGithubStatusUI('synced', 'Sincronizado ✓');
+                } else {
+                    await pushEntriesToGithub(cfg, false);
+                }
+            } catch (err) {
+                setGithubStatusUI('error', 'Error');
+            }
+        }
+
+        function openGithubModal() {
+            const cfg = getGithubConfig();
+            const feedback = document.getElementById('gh-feedback-box');
+            const disconnectBtn = document.getElementById('gh-disconnect-btn');
+            feedback.classList.add('hidden');
+
+            if (cfg) {
+                document.getElementById('gh-owner').value = cfg.owner;
+                document.getElementById('gh-repo').value = cfg.repo;
+                document.getElementById('gh-branch').value = cfg.branch;
+                document.getElementById('gh-path').value = cfg.path;
+                document.getElementById('gh-token').value = cfg.token;
+                disconnectBtn.classList.remove('hidden');
+            } else {
+                document.getElementById('gh-owner').value = '';
+                document.getElementById('gh-repo').value = '';
+                document.getElementById('gh-branch').value = 'main';
+                document.getElementById('gh-path').value = 'datos.json';
+                document.getElementById('gh-token').value = '';
+                disconnectBtn.classList.add('hidden');
+            }
+
+            document.getElementById('github-modal').classList.remove('hidden');
+        }
+
+        function closeGithubModal() {
+            document.getElementById('github-modal').classList.add('hidden');
+        }
+
+        async function handleGithubConfigSave(e) {
+            e.preventDefault();
+            const btn = document.getElementById('gh-sync-now-btn');
+            const feedback = document.getElementById('gh-feedback-box');
+
+            const cfg = {
+                owner: document.getElementById('gh-owner').value.trim(),
+                repo: document.getElementById('gh-repo').value.trim(),
+                branch: document.getElementById('gh-branch').value.trim() || 'main',
+                path: document.getElementById('gh-path').value.replace(/^\/+/, '').trim() || 'datos.json',
+                token: document.getElementById('gh-token').value.trim()
+            };
+
+            btn.disabled = true;
+            btn.textContent = 'Conectando y sincronizando...';
+            feedback.classList.add('hidden');
+            setGithubStatusUI('syncing', 'Sincronizando...');
+
+            try {
+                const remote = await fetchRemoteGithubFile(cfg);
+                localStorage.setItem(GITHUB_CONFIG_KEY, JSON.stringify(cfg));
+
+                if (remote.exists && remote.entries) {
+                    rentEntries = remote.entries;
+                    saveLocalOnly();
+                    renderRentList();
+                    setGithubStatusUI('synced', 'Sincronizado ✓');
+                    feedback.textContent = `✓ Conectado. Se descargaron ${rentEntries.length} registros desde ${cfg.path}.`;
+                    feedback.className = 'rounded-xl p-2.5 text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                } else {
+                    await pushEntriesToGithub(cfg, false);
+                    feedback.textContent = `✓ Conectado. Se creó ${cfg.path} en tu repositorio con tus registros.`;
+                    feedback.className = 'rounded-xl p-2.5 text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                }
+
+                document.getElementById('gh-disconnect-btn').classList.remove('hidden');
+                showToast('Sincronizado con GitHub ✓');
+            } catch (err) {
+                setGithubStatusUI('error', 'Error');
+                feedback.textContent = `No se pudo conectar: ${err.message}`;
+                feedback.className = 'rounded-xl p-2.5 text-[12px] font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Probar y Sincronizar ahora';
+            }
+        }
+
+        function disconnectGithub() {
+            localStorage.removeItem(GITHUB_CONFIG_KEY);
+            setGithubStatusUI('local', 'Local');
+            closeGithubModal();
+            showToast('Repositorio desconectado');
+        }
+
+        // =========================================================
+        // FORMATEO DE MONEDA ARGENTINA Y FECHAS
+        // =========================================================
+        function formatARS(num) {
+            const hasDecimals = Math.round(num * 100) % 100 !== 0;
+            return '$ ' + num.toLocaleString('es-AR', {
+                minimumFractionDigits: hasDecimals ? 2 : 0,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function parseAmountInput(str) {
+            if (typeof str === 'number') return str;
+            let cleaned = str.replace(/[^0-9.,]/g, '').trim();
+            if (!cleaned) return 0;
+
+            if (cleaned.includes('.') && cleaned.includes(',')) {
+                cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+            } else if (cleaned.includes(',')) {
+                cleaned = cleaned.replace(',', '.');
+            } else if (cleaned.includes('.')) {
+                const parts = cleaned.split('.');
+                if (parts[parts.length - 1].length === 3) {
+                    cleaned = cleaned.replace(/\./g, '');
+                }
+            }
+            return parseFloat(cleaned) || 0;
+        }
+
+        function formatPaymentWindow(monthName, year, dueDateIso) {
+            const mNum = String(MONTHS_ORDER[monthName] || 1).padStart(2, '0');
+            if (dueDateIso && dueDateIso.includes('-')) {
+                const parts = dueDateIso.split('-');
+                return `01/${parts[1]} al ${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            return `01/${mNum} al 20/${mNum}/${year}`;
+        }
+
+        function isoToArgDate(isoDate) {
+            if (!isoDate || !isoDate.includes('-')) return isoDate || '';
+            const parts = isoDate.split('-');
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function argDateToIso(argDate) {
+            if (!argDate) return '';
+            if (argDate.includes('-')) return argDate;
+            const parts = argDate.split('/');
+            if (parts.length !== 3) return '';
+            return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const d = String(now.getDate()).padStart(2, '0');
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const y = now.getFullYear();
+            return `${y}-${m}-${d}`;
+        }
+
+        function getTodayFormatted() {
+            const now = new Date();
+            const d = String(now.getDate()).padStart(2, '0');
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const y = now.getFullYear();
+            return `${d}/${m}/${y}`;
+        }
+
+        // =========================================================
+        // RENDERIZADO DE LA LISTA DE TARJETAS
+        // =========================================================
+        function setStatusFilter(filter) {
+            currentStatusFilter = filter;
+            document.querySelectorAll('.filter-tab').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.classList.add('bg-white', 'text-[#0284C7]', 'shadow-xs');
+                    btn.classList.remove('text-[#0369A1]');
+                } else {
+                    btn.classList.remove('bg-white', 'text-[#0284C7]', 'shadow-xs');
+                    btn.classList.add('text-[#0369A1]');
+                }
+            });
+            renderRentList();
+        }
+
+        function renderRentList() {
+            const container = document.getElementById('rent-cards-container');
+            const emptyState = document.getElementById('empty-state');
+            const yearFilter = document.getElementById('year-filter').value;
+            const summaryBadge = document.getElementById('summary-badge');
+            const totalPaidEl = document.getElementById('total-paid-year');
+
+            const sorted = [...rentEntries].sort((a, b) => {
+                if (a.year !== b.year) return b.year - a.year;
+                return (MONTHS_ORDER[b.month] || 0) - (MONTHS_ORDER[a.month] || 0);
+            });
+
+            const byYear = yearFilter === 'all'
+                ? sorted
+                : sorted.filter(item => String(item.year) === yearFilter);
+
+            const pendingCount = byYear.filter(i => i.status === 'pending').length;
+            if (pendingCount > 0) {
+                summaryBadge.textContent = pendingCount === 1 ? '1 pendiente !' : `${pendingCount} pendientes !`;
+                summaryBadge.className = 'text-[12px] font-bold text-[#B45309] bg-[#FEF3C7] border border-amber-300/80 px-2.5 py-0.5 rounded-full';
+            } else {
+                summaryBadge.textContent = 'Al día ✓';
+                summaryBadge.className = 'text-[12px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full';
+            }
+
+            const paidSum = byYear
+                .filter(i => i.status === 'paid')
+                .reduce((acc, item) => acc + Number(item.amount || 0), 0);
+            totalPaidEl.textContent = formatARS(paidSum);
+
+            const filtered = byYear.filter(item => {
+                if (currentStatusFilter === 'pending') return item.status === 'pending';
+                if (currentStatusFilter === 'paid') return item.status === 'paid';
+                return true;
+            });
+
+            container.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filtered.forEach(item => {
+                const isPaid = item.status === 'paid';
+                const baseVal = Number(item.baseAmount ?? item.amount ?? 0);
+                const taxVal = Number(item.taxAmount ?? 0);
+                const calc = computeEntryTotals(baseVal, taxVal, item.status, item.paidDate, item.month, item.year);
+                const isLatePaid = isPaid && calc.isLate;
+                const isEarlyPaid = isPaid && calc.isEarly;
+                const totalVal = calc.totalAmount;
+
+                let badgeHTML = '';
+                let topLeftText = '';
+                let cardBorderClass = '';
+
+                if (!isPaid) {
+                    badgeHTML = `<span class="inline-flex items-center gap-1 bg-[#FEF3C7] text-[#B45309] border border-amber-300/70 text-[12px] font-bold px-3 py-1 rounded-full">Pendiente !</span>`;
+                    topLeftText = `<p class="text-[12px] font-semibold text-[#B45309] mb-2">Ventana: ${formatPaymentWindow(item.month, item.year, item.dueDate)}</p>`;
+                    cardBorderClass = 'border-amber-300/90 bg-gradient-to-br from-white to-[#FFFBEB]/60';
+                } else if (isLatePaid) {
+                    const pctLabel = Math.round(calc.lateFeeRate * 100);
+                    badgeHTML = `<span class="inline-flex items-center gap-1 bg-[#FEE2E2] text-[#B91C1C] border border-rose-200 text-[11.5px] font-bold px-2.5 py-1 rounded-full">Abonado con mora !</span>`;
+                    topLeftText = `<p class="text-[12px] font-semibold text-[#B91C1C] mb-2">Abonado fuera de término: ${escapeHTML(item.paidDate)} (+${pctLabel}%)</p>`;
+                    cardBorderClass = 'border-rose-200/90 bg-gradient-to-br from-white to-[#FEF2F2]/50';
+                } else {
+                    badgeHTML = `<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[12px] font-semibold px-3 py-1 rounded-full">Pagado ✓</span>`;
+                    const paidLabel = isEarlyPaid ? 'Abonado anticipado' : 'Abonado';
+                    topLeftText = item.paidDate
+                        ? `<p class="text-[12.5px] font-medium text-emerald-600/90 mb-2">${paidLabel}: ${escapeHTML(item.paidDate)}</p>`
+                        : '';
+                    cardBorderClass = 'border-emerald-100/80 bg-white';
+                }
+
+                const breakdownText = taxVal > 0
+                    ? `Base ${formatARS(baseVal)} + Imp. ${formatARS(taxVal)}`
+                    : `Base ${formatARS(baseVal)}`;
+
+                const lateLineHTML = isLatePaid
+                    ? `<p class="text-[11px] font-semibold text-[#B91C1C] mt-0.5">+ Recargo por mora (${Math.round(calc.lateFeeRate * 100)}%): ${formatARS(calc.lateFeeAmount)}</p>`
+                    : '';
+
+                const card = document.createElement('article');
+                card.onclick = () => openDetailModal(item.id);
+                card.className = `rounded-[16px] p-4 shadow-[0_1px_4px_rgba(15,23,42,0.04)] active:scale-[0.99] transition cursor-pointer border ${cardBorderClass}`;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex-1 min-w-0">
+                            ${topLeftText}
+                            <h3 class="text-[16.5px] font-bold text-[#1E293B] leading-[1.3]">
+                                Cuota mensual<br>
+                                <span class="font-bold text-[#1E293B]">${escapeHTML(item.month)} &nbsp;${item.year}</span>
+                            </h3>
+                        </div>
+
+                        <div class="flex flex-col items-end justify-between shrink-0 text-right">
+                            <div class="mb-2">
+                                ${badgeHTML}
+                            </div>
+                            <p class="text-[17.5px] font-extrabold ${isLatePaid ? 'text-[#991B1B]' : 'text-[#0F172A]'} tracking-tight mt-auto">
+                                ${formatARS(totalVal)}
+                            </p>
+                            <p class="text-[11px] font-medium text-slate-500 mt-0.5">
+                                ${breakdownText}
+                            </p>
+                            ${lateLineHTML}
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // =========================================================
+        // MODAL DE CREACIÓN / EDICIÓN
+        // =========================================================
+        function toggleFormPaidDateField() {
+            const status = document.querySelector('input[name="entry-status"]:checked').value;
+            const wrapper = document.getElementById('form-paid-date-wrapper');
+            const paidInput = document.getElementById('entry-paid-date');
+            if (status === 'paid') {
+                wrapper.classList.remove('hidden');
+                if (!paidInput.value) {
+                    const mNum = String(MONTHS_ORDER[document.getElementById('entry-month').value] || 1).padStart(2, '0');
+                    const yr = document.getElementById('entry-year').value || '2026';
+                    paidInput.value = `${yr}-${mNum}-04`;
+                }
+            } else {
+                wrapper.classList.add('hidden');
+            }
+            updateLiveFormTotal();
+        }
+
+        function updateLiveFormTotal() {
+            const baseVal = parseAmountInput(document.getElementById('entry-base-amount').value);
+            const taxVal = parseAmountInput(document.getElementById('entry-tax-amount').value);
+            const targetMonth = document.getElementById('entry-month').value;
+            const targetYear = parseInt(document.getElementById('entry-year').value, 10);
+            const status = document.querySelector('input[name="entry-status"]:checked')?.value || 'pending';
+            const paidIso = document.getElementById('entry-paid-date').value;
+            const calc = computeEntryTotals(baseVal, taxVal, status, paidIso, targetMonth, targetYear);
+
+            document.getElementById('form-live-total').textContent = formatARS(calc.totalAmount);
+
+            const moraBadge = document.getElementById('form-mora-badge');
+            const moraDetail = document.getElementById('form-mora-detail');
+            if (status === 'paid' && paidIso) {
+                const day = extractDayFromDateStr(paidIso);
+                if (calc.isLate) {
+                    const pct = Math.round(calc.lateFeeRate * 100);
+                    moraBadge.innerHTML = `<span class="inline-block text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-[#FEE2E2] text-[#B91C1C]">+${pct}% Mora !</span>`;
+                    moraDetail.textContent = `Recargo por mora de ${formatARS(calc.lateFeeAmount)} incluido.`;
+                    moraDetail.className = 'text-[11.5px] font-semibold text-[#B91C1C] mt-1.5';
+                } else if (calc.isEarly) {
+                    moraBadge.innerHTML = `<span class="inline-block text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">Anticipado (0%)</span>`;
+                    moraDetail.textContent = `Pago anticipado previo al inicio del mes (sin recargo).`;
+                    moraDetail.className = 'text-[11.5px] font-medium text-emerald-700 mt-1.5';
+                } else {
+                    moraBadge.innerHTML = `<span class="inline-block text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">En término (0%)</span>`;
+                    moraDetail.textContent = `Día ${day}: abonado dentro de los primeros 5 días sin recargo.`;
+                    moraDetail.className = 'text-[11.5px] font-medium text-emerald-700 mt-1.5';
+                }
+            }
+        }
+
+        function openFormModal(editItem = null) {
+            const modal = document.getElementById('form-modal');
+            const title = document.getElementById('form-modal-title');
+            const hint = document.getElementById('form-quarter-hint');
+            const form = document.getElementById('rent-form');
+
+            form.reset();
+
+            if (editItem) {
+                const baseVal = Number(editItem.baseAmount ?? editItem.amount ?? DEFAULT_BASE_RENT);
+                const taxVal = Number(editItem.taxAmount ?? 0);
+                title.textContent = 'Editar cuota de alquiler';
+                hint.textContent = editItem.notes || '';
+                document.getElementById('entry-id').value = editItem.id;
+                document.getElementById('entry-month').value = editItem.month;
+                document.getElementById('entry-year').value = editItem.year;
+                document.getElementById('entry-base-amount').value = String(baseVal).replace('.', ',');
+                document.getElementById('entry-tax-amount').value = String(taxVal).replace('.', ',');
+                document.getElementById('entry-due-date').value = editItem.dueDate || '';
+                document.getElementById('entry-paid-date').value = argDateToIso(editItem.paidDate || '');
+                document.getElementById('entry-method').value = editItem.method || 'Transferencia';
+                document.getElementById('entry-notes').value = editItem.notes || '';
+
+                const statusRadios = document.querySelectorAll('input[name="entry-status"]');
+                statusRadios.forEach(r => r.checked = (r.value === editItem.status));
+            } else {
+                title.textContent = 'Nueva cuota de alquiler';
+                hint.textContent = '';
+                document.getElementById('entry-id').value = '';
+                document.getElementById('entry-base-amount').value = String(DEFAULT_BASE_RENT).replace('.', ',');
+                document.getElementById('entry-tax-amount').value = String(DEFAULT_TAX_AMOUNT).replace('.', ',');
+                suggestNextMonth();
+            }
+
+            toggleFormPaidDateField();
+            modal.classList.remove('hidden');
+        }
+
+        function suggestNextMonth() {
+            const monthNames = Object.keys(MONTHS_ORDER);
+            const hint = document.getElementById('form-quarter-hint');
+            if (rentEntries.length > 0) {
+                const sorted = [...rentEntries].sort((a, b) => {
+                    if (a.year !== b.year) return b.year - a.year;
+                    return (MONTHS_ORDER[b.month] || 0) - (MONTHS_ORDER[a.month] || 0);
+                });
+                const latest = sorted[0];
+                const currentIdx = MONTHS_ORDER[latest.month] - 1;
+                const nextIdx = (currentIdx + 1) % 12;
+                const nextYear = currentIdx === 11 ? latest.year + 1 : latest.year;
+                const prevBase = Number(latest.baseAmount ?? DEFAULT_BASE_RENT);
+                const prevTax = Number(latest.taxAmount ?? DEFAULT_TAX_AMOUNT);
+
+                const isNewQuarter = (nextIdx % 3 === 0);
+                const nextBase = isNewQuarter ? Number((prevBase * 1.05).toFixed(2)) : prevBase;
+                const nextTax = isNewQuarter ? Number((prevTax * 1.02).toFixed(2)) : prevTax;
+                const quarterNum = Math.floor(nextIdx / 3) + 1;
+
+                document.getElementById('entry-month').value = monthNames[nextIdx];
+                document.getElementById('entry-year').value = nextYear;
+                document.getElementById('entry-due-date').value = `${nextYear}-${String(nextIdx + 1).padStart(2, '0')}-20`;
+                document.getElementById('entry-base-amount').value = String(nextBase).replace('.', ',');
+                document.getElementById('entry-tax-amount').value = String(nextTax).replace('.', ',');
+                document.getElementById('entry-method').value = latest.method || 'Transferencia';
+
+                if (isNewQuarter) {
+                    hint.textContent = `Inicio Trimestre ${quarterNum}: aplica suba (+5% base / +2% imp.)`;
+                    document.getElementById('entry-notes').value = `Trimestre ${quarterNum} · Ajuste +5% base / +2% imp.`;
+                } else {
+                    hint.textContent = `Trimestre ${quarterNum}: mantiene el mismo valor del trimestre`;
+                    document.getElementById('entry-notes').value = `Trimestre ${quarterNum} · Mantiene valor`;
+                }
+            }
+        }
+
+        function closeFormModal() {
+            document.getElementById('form-modal').classList.add('hidden');
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('entry-id').value;
+            const month = document.getElementById('entry-month').value;
+            const year = parseInt(document.getElementById('entry-year').value, 10);
+            const baseAmount = parseAmountInput(document.getElementById('entry-base-amount').value);
+            const taxAmount = parseAmountInput(document.getElementById('entry-tax-amount').value);
+            const dueDate = document.getElementById('entry-due-date').value;
+            const method = document.getElementById('entry-method').value;
+            const status = document.querySelector('input[name="entry-status"]:checked').value;
+            const paidDateIso = document.getElementById('entry-paid-date').value;
+            const paidDateArg = status === 'paid' ? (isoToArgDate(paidDateIso) || getTodayFormatted()) : '';
+            const calc = computeEntryTotals(baseAmount, taxAmount, status, paidDateArg, month, year);
+            const notes = document.getElementById('entry-notes').value.trim();
+
+            if (calc.subtotal <= 0) {
+                showToast('Ingresá un monto válido');
+                return;
+            }
+
+            if (id) {
+                const idx = rentEntries.findIndex(item => item.id === id);
+                if (idx !== -1) {
+                    const prev = rentEntries[idx];
+                    rentEntries[idx] = {
+                        ...prev,
+                        month,
+                        year,
+                        baseAmount,
+                        taxAmount,
+                        lateFeeRate: calc.lateFeeRate,
+                        lateFeeAmount: calc.lateFeeAmount,
+                        amount: calc.totalAmount,
+                        dueDate,
+                        method,
+                        status,
+                        paidDate: paidDateArg,
+                        notes
+                    };
+                }
+                showToast('Cuota actualizada');
+            } else {
+                const newEntry = {
+                    id: 'rent-' + Date.now(),
+                    month,
+                    year,
+                    baseAmount,
+                    taxAmount,
+                    lateFeeRate: calc.lateFeeRate,
+                    lateFeeAmount: calc.lateFeeAmount,
+                    amount: calc.totalAmount,
+                    dueDate,
+                    method,
+                    status,
+                    paidDate: paidDateArg,
+                    notes
+                };
+                rentEntries.push(newEntry);
+                showToast('Mes agregado al registro');
+            }
+
+            const yearSelect = document.getElementById('year-filter');
+            if (yearSelect.value !== 'all' && yearSelect.value !== String(year)) {
+                yearSelect.value = String(year);
+            }
+
+            saveEntries();
+            renderRentList();
+            closeFormModal();
+        }
+
+        // =========================================================
+        // MODAL DE DETALLE DE CUOTA Y CÁLCULO DE MORA EN VIVO
+        // =========================================================
+        function openDetailModal(id) {
+            const item = rentEntries.find(e => e.id === id);
+            if (!item) return;
+
+            selectedEntryId = id;
+            const isPaid = item.status === 'paid';
+            const baseVal = Number(item.baseAmount ?? item.amount ?? 0);
+            const taxVal = Number(item.taxAmount ?? 0);
+            const calc = computeEntryTotals(baseVal, taxVal, item.status, item.paidDate, item.month, item.year);
+            const isLatePaid = isPaid && calc.isLate;
+            const isEarlyPaid = isPaid && calc.isEarly;
+
+            document.getElementById('detail-badge').textContent = item.method;
+            document.getElementById('detail-title').textContent = `Cuota mensual ${item.month} ${item.year}`;
+            document.getElementById('detail-due').textContent = `Ventana de pago: ${formatPaymentWindow(item.month, item.year, item.dueDate)}`;
+
+            const summaryBox = document.getElementById('detail-summary-box');
+            const amountLabel = document.getElementById('detail-amount-label');
+            const statusPill = document.getElementById('detail-status-pill');
+            const toggleBtn = document.getElementById('toggle-paid-btn');
+            const pendingBox = document.getElementById('detail-pending-payment-box');
+
+            if (isPaid) {
+                pendingBox.classList.add('hidden');
+                if (isLatePaid) {
+                    const pct = Math.round(calc.lateFeeRate * 100);
+                    summaryBox.className = 'bg-[#FEF2F2] border border-rose-200 rounded-2xl p-4 my-3.5';
+                    amountLabel.className = 'text-[12px] font-semibold text-[#B91C1C]';
+                    amountLabel.textContent = 'Total abonado (con recargo por mora)';
+                    statusPill.textContent = `Mora +${pct}% !`;
+                    statusPill.className = 'px-3 py-1 rounded-full text-[12.5px] font-bold bg-[#FEE2E2] text-[#B91C1C] border border-rose-300';
+                } else {
+                    summaryBox.className = 'bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 my-3.5';
+                    amountLabel.className = 'text-[12px] font-semibold text-emerald-700';
+                    amountLabel.textContent = isEarlyPaid ? 'Total abonado (pago anticipado)' : 'Total abonado en término';
+                    statusPill.textContent = 'Pagado ✓';
+                    statusPill.className = 'px-3 py-1 rounded-full text-[12.5px] font-bold bg-emerald-100 text-emerald-700';
+                }
+
+                document.getElementById('detail-amount').textContent = formatARS(calc.totalAmount);
+                let breakdownHTML = `
+                    <div class="flex items-center justify-between">
+                        <span>Base: <strong>${formatARS(baseVal)}</strong></span>
+                        <span>Impuestos: <strong>${formatARS(taxVal)}</strong></span>
+                    </div>
+                `;
+                if (isLatePaid) {
+                    breakdownHTML += `
+                        <div class="flex items-center justify-between text-[#B91C1C] font-bold pt-1">
+                            <span>Recargo por mora (${Math.round(calc.lateFeeRate * 100)}%):</span>
+                            <span>+ ${formatARS(calc.lateFeeAmount)}</span>
+                        </div>
+                    `;
+                }
+                document.getElementById('detail-breakdown').innerHTML = breakdownHTML;
+
+                toggleBtn.textContent = 'Revertir a Pendiente';
+                toggleBtn.className = 'w-full py-3.5 px-5 rounded-full font-bold text-[15px] text-slate-700 bg-slate-200 active:bg-slate-300 transition mb-2.5 flex items-center justify-center gap-2';
+            } else {
+                summaryBox.className = 'bg-[#FFFBEB] border border-amber-300 rounded-2xl p-4 my-3.5';
+                amountLabel.className = 'text-[12px] font-semibold text-[#B45309]';
+                amountLabel.textContent = 'Total a pagar';
+                statusPill.textContent = 'Pendiente !';
+                statusPill.className = 'px-3 py-1 rounded-full text-[12.5px] font-bold bg-[#FEF3C7] text-[#B45309] border border-amber-300';
+
+                pendingBox.classList.remove('hidden');
+                const dateInput = document.getElementById('detail-pay-date-input');
+                dateInput.value = getTodayISO();
+                previewDetailPaymentDate();
+
+                toggleBtn.textContent = 'Confirmar pago ahora ✓';
+                toggleBtn.className = 'w-full py-3.5 px-5 rounded-full font-bold text-[15px] text-white bg-[#0284C7] active:bg-[#0369A1] shadow-sm transition mb-2.5 flex items-center justify-center gap-2';
+            }
+
+            const extraContainer = document.getElementById('detail-extra-info');
+            let extraHTML = '';
+            if (isPaid && item.paidDate) {
+                const timingNote = isEarlyPaid ? 'pago anticipado' : `día ${extractDayFromDateStr(item.paidDate)} del mes`;
+                extraHTML += `<p><span class="font-semibold text-slate-800">Fecha de pago registrada:</span> ${escapeHTML(item.paidDate)} (${timingNote})</p>`;
+            }
+            if (item.notes) {
+                extraHTML += `<p><span class="font-semibold text-slate-800">Detalle:</span> ${escapeHTML(item.notes)}</p>`;
+            }
+            if (!extraHTML) {
+                extraHTML = `<p class="text-slate-400 italic text-[12.5px]">Sin observaciones adicionales.</p>`;
+            }
+            extraContainer.innerHTML = extraHTML;
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function previewDetailPaymentDate() {
+            if (!selectedEntryId) return;
+            const item = rentEntries.find(e => e.id === selectedEntryId);
+            if (!item) return;
+
+            const isoDate = document.getElementById('detail-pay-date-input').value;
+            const baseVal = Number(item.baseAmount ?? item.amount ?? 0);
+            const taxVal = Number(item.taxAmount ?? 0);
+            const calc = computeEntryTotals(baseVal, taxVal, 'paid', isoDate, item.month, item.year);
+            const day = extractDayFromDateStr(isoDate);
+            const previewText = document.getElementById('detail-pay-preview-text');
+
+            document.getElementById('detail-amount').textContent = formatARS(calc.totalAmount);
+
+            let breakdownHTML = `
+                <div class="flex items-center justify-between">
+                    <span>Base: <strong>${formatARS(baseVal)}</strong></span>
+                    <span>Impuestos: <strong>${formatARS(taxVal)}</strong></span>
+                </div>
+            `;
+
+            if (calc.isLate) {
+                const pct = Math.round(calc.lateFeeRate * 100);
+                previewText.textContent = `Fuera de término: aplica +${pct}% de recargo por mora`;
+                previewText.className = 'text-[11.5px] font-bold text-[#B91C1C] mt-0.5';
+                breakdownHTML += `
+                    <div class="flex items-center justify-between text-[#B91C1C] font-bold pt-1">
+                        <span>Recargo por mora (${pct}%):</span>
+                        <span>+ ${formatARS(calc.lateFeeAmount)}</span>
+                    </div>
+                `;
+            } else if (calc.isEarly) {
+                previewText.textContent = `Pago anticipado: en término (0% recargo)`;
+                previewText.className = 'text-[11.5px] font-semibold text-emerald-700 mt-0.5';
+            } else {
+                previewText.textContent = `Día ${day}: en término (0% recargo)`;
+                previewText.className = 'text-[11.5px] font-semibold text-emerald-700 mt-0.5';
+            }
+
+            document.getElementById('detail-breakdown').innerHTML = breakdownHTML;
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+            selectedEntryId = null;
+        }
+
+        function togglePaidStatus() {
+            if (!selectedEntryId) return;
+            const idx = rentEntries.findIndex(e => e.id === selectedEntryId);
+            if (idx === -1) return;
+
+            const current = rentEntries[idx];
+            const nextStatus = current.status === 'paid' ? 'pending' : 'paid';
+            const selectedPayIso = document.getElementById('detail-pay-date-input')?.value;
+            const paidDateArg = nextStatus === 'paid'
+                ? (isoToArgDate(selectedPayIso) || getTodayFormatted())
+                : '';
+
+            const baseVal = Number(current.baseAmount ?? current.amount ?? 0);
+            const taxVal = Number(current.taxAmount ?? 0);
+            const calc = computeEntryTotals(baseVal, taxVal, nextStatus, paidDateArg, current.month, current.year);
+
+            rentEntries[idx] = {
+                ...current,
+                status: nextStatus,
+                paidDate: paidDateArg,
+                lateFeeRate: calc.lateFeeRate,
+                lateFeeAmount: calc.lateFeeAmount,
+                amount: calc.totalAmount
+            };
+
+            saveEntries();
+            renderRentList();
+            openDetailModal(selectedEntryId);
+            if (nextStatus === 'paid') {
+                showToast(calc.isLate ? 'Pago registrado con recargo por mora' : '¡Pago registrado en término!');
+            } else {
+                showToast('Marcado como pendiente');
+            }
+        }
+
+        function editCurrentDetail() {
+            if (!selectedEntryId) return;
+            const item = rentEntries.find(e => e.id === selectedEntryId);
+            closeDetailModal();
+            if (item) openFormModal(item);
+        }
+
+        let deleteConfirmTimeout = null;
+        let awaitingDeleteConfirm = false;
+
+        function confirmDeleteEntry(evt) {
+            const btn = evt ? evt.currentTarget : event.currentTarget;
+            if (!awaitingDeleteConfirm) {
+                awaitingDeleteConfirm = true;
+                btn.textContent = '¿Seguro? Tocar de nuevo';
+                btn.classList.remove('bg-rose-50', 'text-rose-600');
+                btn.classList.add('bg-rose-600', 'text-white');
+
+                deleteConfirmTimeout = setTimeout(() => {
+                    awaitingDeleteConfirm = false;
+                    btn.textContent = 'Eliminar';
+                    btn.classList.add('bg-rose-50', 'text-rose-600');
+                    btn.classList.remove('bg-rose-600', 'text-white');
+                }, 3000);
+                return;
+            }
+
+            clearTimeout(deleteConfirmTimeout);
+            awaitingDeleteConfirm = false;
+            rentEntries = rentEntries.filter(e => e.id !== selectedEntryId);
+            saveEntries();
+            renderRentList();
+            closeDetailModal();
+            showToast('Registro eliminado');
+        }
+
+        // =========================================================
+        // RESPALDO JSON (EXPORTAR / IMPORTAR)
+        // =========================================================
+        function openBackupModal() {
+            const area = document.getElementById('backup-json-area');
+            area.value = JSON.stringify(rentEntries, null, 2);
+            document.getElementById('backup-modal').classList.remove('hidden');
+        }
+
+        function closeBackupModal() {
+            document.getElementById('backup-modal').classList.add('hidden');
+        }
+
+        function copyBackupJSON() {
+            const area = document.getElementById('backup-json-area');
+            area.select();
+            area.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Respaldo copiado al portapapeles');
+            } catch (e) {
+                showToast('Seleccioná y copiá el texto manualmente');
+            }
+        }
+
+        function importBackupJSON() {
+            const area = document.getElementById('backup-json-area');
+            try {
+                const parsed = JSON.parse(area.value);
+                if (!Array.isArray(parsed)) throw new Error('Formato inválido');
+                rentEntries = parsed.map(normalizeEntry);
+                saveEntries();
+                renderRentList();
+                closeBackupModal();
+                showToast('Registros restaurados con éxito');
+            } catch (e) {
+                showToast('El código JSON no es válido');
+            }
+        }
+
+        function resetDefault2026Schedule() {
+            rentEntries = buildDefault2026Entries();
+            saveEntries();
+            document.getElementById('year-filter').value = '2026';
+            setStatusFilter('all');
+            closeBackupModal();
+            showToast('Cronograma 2026 restaurado');
+        }
+
+        // =========================================================
+        // UTILIDAD TOAST
+        // =========================================================
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 2400);
+        }
+
+        // Inicializar aplicación
+        loadEntries();
+        renderRentList();
+        syncFromGithubOnLoad();
+    </script>
+</body>
+</html>
+```
+
+Ya quedó corregido `index.html`: se eliminaron las funciones duplicadas y el bloque de cierre sobrante en JavaScript, y se restauró el `<main>` junto con todos los modales. Podés probarlo ahora en la vista previa o subirlo directamente a tu repositorio junto con `datos.json`.
