@@ -1,4 +1,11 @@
-<meta name="theme-color" content="#070B10">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#070B10">
     <title>RentAR · Pagos de Alquiler</title>
 
     <!-- Ícono dinámico para pantalla de inicio de iPhone (emblema circular RentAR con casita-T) -->
@@ -14,8 +21,8 @@
     <style>
         :root {
             --renar-bg: #070B10;
-            --renar-panel: rgba(11, 20, 32, 0.92);
-            --renar-card: #121C2B;
+            --renar-panel: rgba(11, 20, 32, 0.90);
+            --renar-card: rgba(18, 28, 43, 0.92);
             --renar-blue: #2563EB;
             --renar-blue-hover: #1D4ED8;
             --renar-border: rgba(59, 130, 246, 0.28);
@@ -34,17 +41,16 @@
             overflow-x: hidden;
         }
 
-        /* Fondo desde /apps/background.jpg sin capas ni degradados encima */
+        /* Fondo directo desde background.jpg sin capas ni degradados encima */
         .renar-backdrop {
             position: fixed;
             inset: 0;
             z-index: 0;
             pointer-events: none;
-            background: url('background.jpg'), url('https://rent.ar/login-background.57f48fab9c41f295.jpg');
+            background-image: url('background.jpg'), url('https://rent.ar/login-background.57f48fab9c41f295.jpg');
             background-position: center center;
             background-size: cover;
             background-repeat: no-repeat;
-            overflow: hidden;
         }
 
         .renar-frame-box {
@@ -65,3 +71,1611 @@
             position: relative;
             flex-shrink: 0;
         }
+
+        .ios-card {
+            background: var(--renar-card);
+            border-radius: 16px;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+            transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .ios-card:active {
+            transform: scale(0.985);
+        }
+
+        .modal-backdrop {
+            background-color: rgba(3, 7, 14, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+
+        .modal-sheet {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @media (min-width: 640px) {
+            @keyframes slideUp {
+                from { transform: translateY(16px) scale(0.98); opacity: 0; }
+                to { transform: translateY(0) scale(1); opacity: 1; }
+            }
+        }
+
+        .tabular-nums-strict {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .app-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 90;
+            padding: 10px 16px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #FFFFFF;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative">
+    <!-- Fondo directo sin capas encima -->
+    <div class="renar-backdrop" aria-hidden="true"></div>
+
+    <!-- Contenedor principal por encima del fondo -->
+    <div class="relative z-10 min-h-screen flex flex-col">
+        <!-- Encabezado superior estilo RentAR -->
+        <header class="sticky top-0 z-30 border-b border-blue-500/20" style="background: rgba(7, 11, 16, 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);">
+            <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <button id="btnBackTop" type="button" onclick="resetFilterToAll()" class="p-1.5 -ml-1.5 rounded-full text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 transition" title="Ver todos los talones">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                        </svg>
+                    </button>
+
+                    <!-- Marca RentAR con emblema circular (techo + línea central formando la T) -->
+                    <div class="flex items-center space-x-2.5 select-none">
+                        <span class="renar-logo-badge" aria-hidden="true">
+                            <svg class="w-9 h-9" viewBox="0 0 40 40">
+                                <path d="M8 19L20 9L32 19" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                                <line x1="20" y1="9" x2="20" y2="32" stroke="#2563EB" stroke-width="2" stroke-linecap="round" />
+                                <text x="13.2" y="25.5" text-anchor="middle" fill="#2563EB" font-family="Inter, sans-serif" font-size="6.6" font-weight="800">Ren</text>
+                                <text x="26.8" y="25.5" text-anchor="middle" fill="#2563EB" font-family="Inter, sans-serif" font-size="6.6" font-weight="800">AR</text>
+                            </svg>
+                        </span>
+                        <div class="flex items-baseline leading-none">
+                            <span class="text-[17px] font-extrabold tracking-tight text-white">Ren</span>
+                            <span class="text-[17px] font-extrabold tracking-tight text-blue-400">tAR</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <!-- Indicador de sincronización con GitHub -->
+                    <button id="btnSyncStatus" type="button" onclick="openGithubModal()" class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition active:scale-95 bg-slate-900/90 text-slate-200 border-slate-700" title="Configurar base de datos en GitHub">
+                        <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span id="syncLabel">Local</span>
+                    </button>
+
+                    <!-- Selector de Año -->
+                    <button id="btnYearSelector" type="button" onclick="toggleYearFilter()" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900/90 text-slate-200 border border-slate-700 hover:border-blue-500/50 active:scale-95 transition tabular-nums-strict">
+                        2026
+                    </button>
+
+                    <!-- Botón Agregar (+) -->
+                    <button id="btnAddHeader" type="button" onclick="openCreateModal()" class="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-md shadow-blue-950/60 active:scale-90 transition" aria-label="Registrar pago o agregar mes">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenido Principal -->
+        <main class="flex-1 max-w-2xl w-full mx-auto px-4 pt-5 pb-12">
+            <!-- Encabezado de Sección y Contador de Pendientes -->
+            <div class="renar-frame-box rounded-2xl p-4 mb-4">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h1 class="text-[22px] font-bold tracking-tight text-white leading-snug">Talones disponibles</h1>
+                        <p class="text-xs text-slate-400 mt-0.5">Panel de alquileres · <span class="font-semibold text-blue-400">RentAR</span> · Ajuste trimestral y mora</p>
+                    </div>
+                    <div id="pendingBadge" class="px-3 py-1 rounded-full text-[13px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30 tabular-nums-strict whitespace-nowrap">
+                        0 pendientes !
+                    </div>
+                </div>
+
+                <!-- Botón Principal Azul -->
+                <button id="btnPrimaryAction" type="button" onclick="openCreateModal()" class="mt-4 w-full py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold text-[15px] shadow-lg shadow-blue-950/60 active:scale-[0.99] transition flex items-center justify-center space-x-2">
+                    <span>Registrar pago / Agregar mes</span>
+                </button>
+
+                <!-- Filtros rápidos (Todos / Pendientes / Pagados) -->
+                <div class="mt-3.5 grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-800/90 text-xs font-semibold">
+                    <button id="filter-all" type="button" onclick="setStatusFilter('all')" class="py-1.5 rounded-lg bg-blue-600 text-white shadow-sm transition">Todos</button>
+                    <button id="filter-pending" type="button" onclick="setStatusFilter('pending')" class="py-1.5 rounded-lg text-slate-400 hover:text-white transition">Pendientes</button>
+                    <button id="filter-paid" type="button" onclick="setStatusFilter('paid')" class="py-1.5 rounded-lg text-slate-400 hover:text-white transition">Pagados</button>
+                </div>
+            </div>
+
+            <!-- Lista de Tarjetas de Cuotas -->
+            <div id="paymentsList" class="space-y-3.5"></div>
+
+            <!-- Estado Vacío -->
+            <div id="emptyState" class="hidden text-center py-12 px-6 renar-frame-box rounded-2xl">
+                <div class="w-12 h-12 rounded-full bg-blue-500/15 text-blue-400 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <p class="text-slate-200 font-semibold text-base">No hay talones en esta vista</p>
+                <p class="text-slate-400 text-sm mt-1">Registrá un nuevo pago o cambiá el filtro para ver tus cuotas.</p>
+            </div>
+
+            <!-- Pie de página con acciones de respaldo / GitHub -->
+            <footer class="mt-8 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 renar-frame-box rounded-2xl px-4 py-3">
+                <span class="font-medium text-slate-300">RentAR · Control de alquiler</span>
+                <div class="flex items-center space-x-3">
+                    <button type="button" onclick="openGithubModal()" class="text-blue-400 hover:text-blue-300 font-medium">GitHub JSON</button>
+                    <span class="text-slate-600">•</span>
+                    <button type="button" onclick="openBackupModal()" class="text-slate-300 hover:text-white font-medium">Exportar / Importar</button>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- MODAL 1: Crear / Editar Pago -->
+    <div id="formModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'formModal')">
+        <div class="modal-sheet w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col border border-blue-500/25" style="background: #0D1624;">
+            <div class="px-5 pt-4 pb-3 border-b border-slate-800 flex items-center justify-between">
+                <div class="w-10 h-1 rounded-full bg-slate-700 mx-auto absolute left-1/2 -translate-x-1/2 top-2 sm:hidden"></div>
+                <h2 id="formModalTitle" class="text-lg font-bold text-white">Registrar pago</h2>
+                <button type="button" onclick="closeModal('formModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="paymentForm" onsubmit="savePayment(event)" class="p-5 overflow-y-auto no-scrollbar space-y-4">
+                <input type="hidden" id="paymentId">
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Mes</label>
+                        <select id="inputMonth" onchange="applyQuarterlyPresetIfCreating()" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-medium text-white focus:outline-none focus:border-blue-500">
+                            <option value="enero">enero</option>
+                            <option value="febrero">febrero</option>
+                            <option value="marzo">marzo</option>
+                            <option value="abril">abril</option>
+                            <option value="mayo">mayo</option>
+                            <option value="junio">junio</option>
+                            <option value="julio">julio</option>
+                            <option value="agosto">agosto</option>
+                            <option value="septiembre">septiembre</option>
+                            <option value="octubre">octubre</option>
+                            <option value="noviembre">noviembre</option>
+                            <option value="diciembre">diciembre</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Año</label>
+                        <input type="number" id="inputYear" min="2020" max="2035" value="2026" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-medium text-white tabular-nums-strict focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Alquiler base ($)</label>
+                        <input type="number" step="0.01" id="inputBaseAmount" oninput="recalculateTotalPreview()" required placeholder="347132.12" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-semibold text-white tabular-nums-strict focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Impuestos ($)</label>
+                        <input type="number" step="0.01" id="inputTaxAmount" oninput="recalculateTotalPreview()" required placeholder="62867.88" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-semibold text-white tabular-nums-strict focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <!-- Resumen de cálculo automático con recargo por mora -->
+                <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs text-slate-400">
+                        <span>Subtotal (Base + Impuestos)</span>
+                        <span id="previewSubtotal" class="font-semibold text-slate-200 tabular-nums-strict">$ 0,00</span>
+                    </div>
+                    <div id="previewLateFeeRow" class="flex items-center justify-between text-xs text-rose-400">
+                        <span id="previewLateFeeLabel">Recargo por mora (0%)</span>
+                        <span id="previewLateFeeAmount" class="font-semibold tabular-nums-strict">$ 0,00</span>
+                    </div>
+                    <div class="pt-1.5 border-t border-slate-800 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-200">Total del talón</span>
+                        <span id="previewTotalAmount" class="text-base font-extrabold text-white tabular-nums-strict">$ 0,00</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Estado</label>
+                        <select id="inputStatus" onchange="togglePaidDateField(); recalculateTotalPreview();" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-medium text-white focus:outline-none focus:border-blue-500">
+                            <option value="pending">Pendiente</option>
+                            <option value="paid">Pagado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Vencimiento</label>
+                        <input type="date" id="inputDueDate" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-medium text-white tabular-nums-strict focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div id="paidDateWrapper">
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Fecha de pago (DD/MM/AAAA)</label>
+                        <input type="text" id="inputPaidDate" oninput="recalculateTotalPreview()" placeholder="Ej: 13/10/2026" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-medium text-white tabular-nums-strict focus:outline-none focus:border-blue-500">
+                        <p id="lateFeeHint" class="text-[11px] mt-1 font-medium text-slate-400">Días 1–5: 0% · 6–10: +3% · 11–15: +6% · 16–20: +9%</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Medio de pago</label>
+                        <select id="inputMethod" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-medium text-white focus:outline-none focus:border-blue-500">
+                            <option value="Transferencia">Transferencia</option>
+                            <option value="Débito Automático">Débito Automático</option>
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Mercado Pago">Mercado Pago</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Notas / Comprobante</label>
+                    <input type="text" id="inputNotes" placeholder="Ej: Trimestre 4 · Comprobante #4821" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div class="pt-2 flex items-center space-x-3">
+                    <button type="button" onclick="closeModal('formModal')" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm active:scale-[0.99] transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-md shadow-blue-950/60 active:scale-[0.99] transition">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Detalle del Talón -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'detailModal')">
+        <div class="modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden border border-blue-500/25" style="background: #0D1624;">
+            <div class="px-5 pt-5 pb-4 border-b border-slate-800 flex items-start justify-between">
+                <div>
+                    <span id="detailStatusPill" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-1.5"></span>
+                    <h3 id="detailTitle" class="text-xl font-bold text-white"></h3>
+                    <p id="detailSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-3 text-sm">
+                <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                    <span class="text-slate-400">Alquiler base</span>
+                    <span id="detailBaseAmount" class="font-semibold text-slate-200 tabular-nums-strict"></span>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                    <span class="text-slate-400">Impuestos</span>
+                    <span id="detailTaxAmount" class="font-semibold text-slate-200 tabular-nums-strict"></span>
+                </div>
+                <div id="detailLateFeeContainer" class="flex justify-between py-1.5 border-b border-slate-800/80 text-rose-400">
+                    <span id="detailLateFeeLabel">Recargo por mora</span>
+                    <span id="detailLateFeeAmount" class="font-semibold tabular-nums-strict"></span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-800/80">
+                    <span class="text-slate-200 font-bold">Importe total</span>
+                    <span id="detailAmount" class="font-extrabold text-white text-base tabular-nums-strict"></span>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                    <span class="text-slate-400">Vencimiento</span>
+                    <span id="detailDueDate" class="font-medium text-slate-200 tabular-nums-strict"></span>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                    <span class="text-slate-400">Fecha de pago</span>
+                    <span id="detailPaidDate" class="font-medium text-slate-200 tabular-nums-strict"></span>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/80">
+                    <span class="text-slate-400">Medio de pago</span>
+                    <span id="detailMethod" class="font-medium text-slate-200"></span>
+                </div>
+                <div class="pt-1">
+                    <span class="text-slate-400 block text-xs mb-1">Notas</span>
+                    <p id="detailNotes" class="text-slate-200 bg-slate-900/90 border border-slate-800 p-3 rounded-xl text-xs leading-relaxed"></p>
+                </div>
+            </div>
+
+            <div class="px-5 pb-5 pt-2 flex flex-wrap gap-2.5">
+                <button id="btnTogglePaidDetail" type="button" onclick="togglePaidFromDetail()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm active:scale-[0.99] transition">
+                    Marcar como pagado
+                </button>
+                <button type="button" onclick="editFromDetail()" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm active:scale-[0.99] transition">
+                    Editar
+                </button>
+                <button type="button" onclick="deleteFromDetail()" class="py-2.5 px-4 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 font-semibold text-sm active:scale-[0.99] transition">
+                    Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Base de Datos GitHub -->
+    <div id="githubModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'githubModal')">
+        <div class="modal-sheet w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden border border-blue-500/25" style="background: #0D1624;">
+            <div class="px-5 pt-5 pb-3 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-9 h-9 rounded-full bg-blue-500/15 text-blue-400 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Base de datos GitHub</h3>
+                        <p class="text-xs text-slate-400">Sincronización automática con <span class="font-semibold text-slate-200">apps/datos.json</span></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('githubModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form onsubmit="saveAndTestGithubConfig(event)" class="p-5 space-y-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Usuario / Owner</label>
+                        <input type="text" id="ghOwner" required placeholder="LuniLuniLuniLuni" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Repositorio</label>
+                        <input type="text" id="ghRepo" required placeholder="ldm" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Rama (Branch)</label>
+                        <input type="text" id="ghBranch" required placeholder="main" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Archivo JSON</label>
+                        <input type="text" id="ghPath" required placeholder="apps/datos.json" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Personal Access Token (PAT)</label>
+                    <input type="password" id="ghToken" placeholder="github_pat_..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500">
+                    <p class="text-[11px] text-slate-400 mt-1">Se guarda solo en este dispositivo. Requiere permiso <strong class="text-slate-200">Contents: Read and write</strong>.</p>
+                </div>
+
+                <div id="ghFeedbackBox" class="hidden p-3 rounded-xl text-xs font-medium leading-relaxed"></div>
+
+                <div class="pt-1 flex items-center space-x-2.5">
+                    <button type="button" onclick="disconnectGithub()" class="py-3 px-3.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-semibold text-xs active:scale-[0.99] transition">
+                        Limpiar token
+                    </button>
+                    <button id="btnTestSync" type="submit" class="flex-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-md shadow-blue-950/60 active:scale-[0.99] transition">
+                        Probar y Sincronizar ahora
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: Exportar / Importar JSON -->
+    <div id="backupModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'backupModal')">
+        <div class="modal-sheet w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden border border-blue-500/25" style="background: #0D1624;">
+            <div class="px-5 pt-5 pb-3 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Respaldo JSON</h3>
+                <button type="button" onclick="closeModal('backupModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-3">
+                <p class="text-xs text-slate-400">Copiá o pegá el contenido de <code class="text-slate-200">apps/datos.json</code> para respaldar o restaurar tus pagos manualmente.</p>
+                <textarea id="backupJsonArea" rows="8" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
+                <div id="backupFeedback" class="hidden text-xs font-medium"></div>
+                <div class="flex items-center space-x-2.5 pt-1">
+                    <button type="button" onclick="copyBackupJson()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs transition">
+                        Copiar JSON
+                    </button>
+                    <button type="button" onclick="importBackupJson()" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition">
+                        Cargar desde JSON
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de notificaciones -->
+    <div id="appToast" class="app-toast opacity-0"></div>
+
+    <script>
+        const STORAGE_KEY = 'rentar_pagos_alquiler_v1';
+        const GH_CONFIG_KEY = 'rentar_github_config_v1';
+
+        const DEFAULT_GH_CONFIG = {
+            owner: 'LuniLuniLuniLuni',
+            repo: 'ldm',
+            branch: 'main',
+            path: 'apps/datos.json',
+            token: ''
+        };
+
+        const MONTHS_ORDER = [
+            'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+            'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+        ];
+
+        const QUARTERLY_PRESETS = {
+            1: { base: 299865.78, tax: 59241.81, noteBase: 'Trimestre 1' },
+            2: { base: 314859.07, tax: 60426.65, noteBase: 'Trimestre 2 · Ajuste +5% base / +2% imp.' },
+            3: { base: 330602.02, tax: 61635.18, noteBase: 'Trimestre 3 · Ajuste +5% base / +2% imp.' },
+            4: { base: 347132.12, tax: 62867.88, noteBase: 'Trimestre 4 · Ajuste +5% base / +2% imp.' }
+        };
+
+        const INITIAL_PAYMENTS = [
+            {
+                id: 'rent-2026-01',
+                month: 'enero',
+                year: 2026,
+                baseAmount: 299865.78,
+                taxAmount: 59241.81,
+                lateFeeRate: 0,
+                lateFeeAmount: 0,
+                amount: 359107.59,
+                dueDate: '2026-01-20',
+                method: 'Transferencia',
+                status: 'paid',
+                paidDate: '02/01/2026',
+                notes: 'Trimestre 1 · Abonado en término'
+            },
+            {
+                id: 'rent-2026-02',
+                month: 'febrero',
+                year: 2026,
+                baseAmount: 299865.78,
+                taxAmount: 59241.81,
+                lateFeeRate: 0,
+                lateFeeAmount: 0,
+                amount: 359107.59,
+                dueDate: '2026-02-20',
+                method: 'Transferencia',
+                status: 'paid',
+                paidDate: '04/02/2026',
+                notes: 'Trimestre 1 · Abonado en término'
+            },
+            {
+                id: 'rent-2026-03',
+                month: 'marzo',
+                year: 2026,
+                baseAmount: 299865.78,
+                taxAmount: 59241.81,
+                lateFeeRate: 0.06,
+                lateFeeAmount: 21546.46,
+                amount: 380654.05,
+                dueDate: '2026-03-20',
+                method: 'Débito Automático',
+                status: 'paid',
+                paidDate: '11/03/2026',
+                notes: 'Trimestre 1 · Pago día 11 (+6% recargo por mora)'
+            },
+            {
+                id: 'rent-2026-04',
+                month: 'abril',
+                year: 2026,
+                baseAmount: 314859.07,
+                taxAmount: 60426.65,
+                lateFeeRate: 0,
+                lateFeeAmount: 0,
+                amount: 375285.72,
+                dueDate: '2026-04-20',
+                method: 'Débito Automático',
+                status: 'paid',
+                paidDate: '01/04/2026',
+                notes: 'Trimestre 2 · Ajuste +5% base / +2% imp.'
+            },
+            {
+                id: 'rent-2026-05',
+                month: 'mayo',
+                year: 2026,
+                baseAmount: 314859.07,
+                taxAmount: 60426.65,
+                lateFeeRate: 0,
+                lateFeeAmount: 0,
+                amount: 375285.72,
+                dueDate: '2026-05-20',
+                method: 'Transferencia',
+                status: 'paid',
+                paidDate: '05/05/2026',
+                notes: 'Trimestre 2 · Abonado en término'
+            },
+            {
+                id: 'rent-2026-06',
+                month: 'junio',
+                year: 2026,
+                baseAmount: 314859.07,
+                taxAmount: 60426.65,
+                lateFeeRate: 0.09,
+                lateFeeAmount: 33775.71,
+                amount: 409061.43,
+                dueDate: '2026-06-20',
+                method: 'Transferencia',
+                status: 'paid',
+                paidDate: '18/06/2026',
+                notes: 'Trimestre 2 · Pago día 18 (+9% recargo por mora)'
+            },
+            {
+                id: 'rent-2026-07',
+                month: 'julio',
+                year: 2026,
+                baseAmount: 330602.02,
+                taxAmount: 61635.18,
+                lateFeeRate: 0,
+                lateFeeAmount: 0,
+                amount: 392237.20,
+                dueDate: '2026-07-20',
+                method: 'Transferencia',
+                status: 'paid',
+                paidDate: '02/07/2026',
+                notes: 'Trimestre 3 · Ajuste +5% base / +2% imp.'
+            },
+            {
+                id: 'rent-2026-08',
+                month: 'agosto',
+                year: 2026,
+                baseAmount: 330602.02,
+                taxAmount: 61635.18,
+                lateFeeRate: 0.03,
+                lateFeeAmount: 11767.12,
+                amount: 404004.32,
+                dueDate: '2026-08-20',
+                method: 'Débito Automático',
+                status: 'paid',
+                paidDate: '08/08/2026',
+                notes: 'Trimestre 3 · Pago día 8 (+3% recargo por mora)'
+            },
+            {
+                id: 'rent-2026-09',
+                month: 'septiembre',
+                year: 2026,
+                baseAmount: 330602.02,
+                taxAmount: 61635.18,
+                lateFeeRate: 0,
+                lateFeeAmount: 0,
+                amount: 392237.20,
+                dueDate: '2026-09-20',
+                method: 'Débito Automático',
+                status: 'paid',
+                paidDate: '03/09/2026',
+                notes: 'Trimestre 3 · Abonado en término'
+            },
+            {
+                id: 'rent-2026-10',
+                month: 'octubre',
+                year: 2026,
+                baseAmount: 347132.12,
+                taxAmount: 62867.88,
+                lateFeeRate: 0.06,
+                lateFeeAmount: 24600.00,
+                amount: 434600.00,
+                dueDate: '2026-10-20',
+                method: 'Transferencia',
+                status: 'paid',
+                paidDate: '13/10/2026',
+                notes: 'Trimestre 4 · Pago día 13 (+6% recargo por mora)'
+            },
+            {
+                id: 'rent-2026-11',
+                month: 'noviembre',
+                year: 2026,
+                baseAmount: 347132.12,
+                taxAmount: 62867.88,
+                lateFeeRate: 0,
+                lateFeeAmount: 0,
+                amount: 410000.00,
+                dueDate: '2026-11-20',
+                method: 'Débito Automático',
+                status: 'paid',
+                paidDate: '04/11/2026',
+                notes: 'Trimestre 4 · Abonado en término'
+            },
+            {
+                id: 'rent-2026-12',
+                month: 'diciembre',
+                year: 2026,
+                baseAmount: 347132.12,
+                taxAmount: 62867.88,
+                lateFeeRate: 0,
+                lateFeeAmount: 0,
+                amount: 410000.00,
+                dueDate: '2026-12-20',
+                method: 'Transferencia',
+                status: 'pending',
+                paidDate: '',
+                notes: 'Trimestre 4 · Ventana habilitada del 01 al 20'
+            }
+        ];
+
+        let payments = [];
+        let activeStatusFilter = 'all';
+        let activeYearFilter = 2026;
+        let selectedPaymentId = null;
+        let ghConfig = { ...DEFAULT_GH_CONFIG };
+        let ghFileSha = null;
+        let toastTimer = null;
+
+        function showToast(message) {
+            const el = document.getElementById('appToast');
+            if (!el) return;
+            el.textContent = message;
+            el.classList.remove('opacity-0');
+            el.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        function roundMoney(num) {
+            return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+        }
+
+        function formatCurrencyARS(amount) {
+            const safe = Number(amount) || 0;
+            const hasDecimals = Math.abs(safe % 1) > 0.0001;
+            return '$ ' + safe.toLocaleString('es-AR', {
+                minimumFractionDigits: hasDecimals ? 2 : 0,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatCurrencyARSDecimals(amount) {
+            const safe = Number(amount) || 0;
+            return '$ ' + safe.toLocaleString('es-AR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function getQuarterByMonth(monthName) {
+            const idx = MONTHS_ORDER.indexOf(String(monthName || '').toLowerCase());
+            if (idx < 0) return 4;
+            return Math.floor(idx / 3) + 1;
+        }
+
+        function getMonthIndex(monthName) {
+            const idx = MONTHS_ORDER.indexOf(String(monthName || '').toLowerCase());
+            return idx >= 0 ? idx + 1 : 1;
+        }
+
+        function parseDayFromPaidDate(paidDateStr) {
+            if (!paidDateStr || typeof paidDateStr !== 'string') return null;
+            const trimmed = paidDateStr.trim();
+            const dmyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (dmyMatch) {
+                const day = parseInt(dmyMatch[1], 10);
+                return day >= 1 && day <= 31 ? day : null;
+            }
+            const isoMatch = trimmed.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+            if (isoMatch) {
+                const day = parseInt(isoMatch[3], 10);
+                return day >= 1 && day <= 31 ? day : null;
+            }
+            return null;
+        }
+
+        function calculateLateFeeRateByDay(day) {
+            if (!day || day <= 5) return 0;
+            if (day <= 10) return 0.03;
+            if (day <= 15) return 0.06;
+            return 0.09;
+        }
+
+        function computePaymentAmounts(baseAmount, taxAmount, status, paidDateStr) {
+            const base = roundMoney(Math.max(0, Number(baseAmount) || 0));
+            const tax = roundMoney(Math.max(0, Number(taxAmount) || 0));
+            const subtotal = roundMoney(base + tax);
+
+            let lateFeeRate = 0;
+            let dayOfMonth = null;
+            if (status === 'paid') {
+                dayOfMonth = parseDayFromPaidDate(paidDateStr);
+                lateFeeRate = calculateLateFeeRateByDay(dayOfMonth);
+            }
+
+            const lateFeeAmount = roundMoney(subtotal * lateFeeRate);
+            const totalAmount = roundMoney(subtotal + lateFeeAmount);
+
+            return {
+                baseAmount: base,
+                taxAmount: tax,
+                subtotal,
+                dayOfMonth,
+                lateFeeRate,
+                lateFeeAmount,
+                amount: totalAmount
+            };
+        }
+
+        function formatDateToDMY(isoDateStr) {
+            if (!isoDateStr) return '—';
+            const parts = isoDateStr.split('-');
+            if (parts.length !== 3) return isoDateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getTodayDMY() {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            return `${dd}/${mm}/${yyyy}`;
+        }
+
+        function normalizePaymentItem(item) {
+            const month = MONTHS_ORDER.includes(item.month) ? item.month : 'enero';
+            const year = Number(item.year) || 2026;
+            const status = item.status === 'paid' ? 'paid' : 'pending';
+            const paidDate = status === 'paid' ? (item.paidDate || '') : '';
+
+            let baseAmount = Number(item.baseAmount);
+            let taxAmount = Number(item.taxAmount);
+
+            if (!Number.isFinite(baseAmount) && !Number.isFinite(taxAmount)) {
+                const quarter = getQuarterByMonth(month);
+                const preset = QUARTERLY_PRESETS[quarter] || QUARTERLY_PRESETS[4];
+                baseAmount = preset.base;
+                taxAmount = preset.tax;
+            } else {
+                baseAmount = Number.isFinite(baseAmount) ? baseAmount : 0;
+                taxAmount = Number.isFinite(taxAmount) ? taxAmount : 0;
+            }
+
+            const calc = computePaymentAmounts(baseAmount, taxAmount, status, paidDate);
+            const lateFeeRate = typeof item.lateFeeRate === 'number' ? item.lateFeeRate : calc.lateFeeRate;
+            const lateFeeAmount = typeof item.lateFeeAmount === 'number' ? roundMoney(item.lateFeeAmount) : calc.lateFeeAmount;
+            const finalAmount = lateFeeAmount > 0 ? roundMoney(calc.subtotal + lateFeeAmount) : calc.amount;
+
+            return {
+                id: item.id || `rent-${year}-${String(getMonthIndex(month)).padStart(2, '0')}`,
+                month,
+                year,
+                baseAmount: calc.baseAmount,
+                taxAmount: calc.taxAmount,
+                lateFeeRate,
+                lateFeeAmount,
+                amount: finalAmount,
+                dueDate: item.dueDate || `${year}-${String(getMonthIndex(month)).padStart(2, '0')}-20`,
+                method: item.method || 'Transferencia',
+                status,
+                paidDate,
+                notes: item.notes || ''
+            };
+        }
+
+        function loadLocalPayments() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    payments = INITIAL_PAYMENTS.map(normalizePaymentItem);
+                    saveLocalPayments();
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    payments = parsed.map(normalizePaymentItem);
+                } else {
+                    payments = INITIAL_PAYMENTS.map(normalizePaymentItem);
+                    saveLocalPayments();
+                }
+            } catch (err) {
+                payments = INITIAL_PAYMENTS.map(normalizePaymentItem);
+            }
+        }
+
+        function saveLocalPayments() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payments));
+            } catch (err) {
+                console.error('Error guardando en localStorage:', err);
+            }
+        }
+
+        function loadGithubConfig() {
+            try {
+                const raw = localStorage.getItem(GH_CONFIG_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    ghConfig = {
+                        ...DEFAULT_GH_CONFIG,
+                        ...parsed
+                    };
+                } else {
+                    ghConfig = { ...DEFAULT_GH_CONFIG };
+                }
+            } catch (err) {
+                ghConfig = { ...DEFAULT_GH_CONFIG };
+            }
+        }
+
+        function saveGithubConfigToStorage() {
+            try {
+                localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+            } catch (err) {
+                console.error('Error guardando configuración de GitHub:', err);
+            }
+        }
+
+        function isGithubConfigured() {
+            return Boolean(
+                ghConfig.owner && ghConfig.owner.trim() &&
+                ghConfig.repo && ghConfig.repo.trim() &&
+                ghConfig.branch && ghConfig.branch.trim() &&
+                ghConfig.path && ghConfig.path.trim() &&
+                ghConfig.token && ghConfig.token.trim()
+            );
+        }
+
+        function setSyncBadge(state, customText) {
+            const dot = document.getElementById('syncDot');
+            const label = document.getElementById('syncLabel');
+            const btn = document.getElementById('btnSyncStatus');
+            if (!dot || !label || !btn) return;
+
+            dot.className = 'w-2 h-2 rounded-full';
+            btn.className = 'inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition active:scale-95';
+
+            if (state === 'synced') {
+                dot.classList.add('bg-emerald-400');
+                btn.classList.add('bg-emerald-500/15', 'text-emerald-300', 'border-emerald-500/35');
+                label.textContent = customText || 'Sincronizado ✓';
+            } else if (state === 'syncing') {
+                dot.classList.add('bg-blue-400', 'animate-pulse');
+                btn.classList.add('bg-blue-500/15', 'text-blue-300', 'border-blue-500/35');
+                label.textContent = customText || 'Sincronizando...';
+            } else if (state === 'error') {
+                dot.classList.add('bg-rose-400');
+                btn.classList.add('bg-rose-500/15', 'text-rose-300', 'border-rose-500/35');
+                label.textContent = customText || 'Error';
+            } else {
+                dot.classList.add('bg-slate-400');
+                btn.classList.add('bg-slate-900/90', 'text-slate-300', 'border-slate-700');
+                label.textContent = customText || 'Local';
+            }
+        }
+
+        function encodeBase64Utf8(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        function decodeBase64Utf8(base64Str) {
+            const clean = base64Str.replace(/\n/g, '');
+            const binary = atob(clean);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        function getGithubContentsUrl() {
+            const owner = encodeURIComponent(ghConfig.owner.trim());
+            const repo = encodeURIComponent(ghConfig.repo.trim());
+            const cleanPath = ghConfig.path.trim().replace(/^\/+/, '');
+            const encodedPath = cleanPath.split('/').map(encodeURIComponent).join('/');
+            const branch = encodeURIComponent(ghConfig.branch.trim());
+            return `https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}?ref=${branch}`;
+        }
+
+        function getGithubPutUrl() {
+            const owner = encodeURIComponent(ghConfig.owner.trim());
+            const repo = encodeURIComponent(ghConfig.repo.trim());
+            const cleanPath = ghConfig.path.trim().replace(/^\/+/, '');
+            const encodedPath = cleanPath.split('/').map(encodeURIComponent).join('/');
+            return `https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}`;
+        }
+
+        async function fetchPaymentsFromGithub() {
+            if (!isGithubConfigured()) return { ok: false, reason: 'not_configured' };
+
+            const res = await fetch(getGithubContentsUrl(), {
+                headers: {
+                    'Authorization': `Bearer ${ghConfig.token.trim()}`,
+                    'Accept': 'application/vnd.github+json',
+                    'X-GitHub-Api-Version': '2022-11-28'
+                }
+            });
+
+            if (res.status === 404) {
+                ghFileSha = null;
+                return { ok: true, notFound: true, data: null };
+            }
+
+            if (!res.ok) {
+                let errMsg = `HTTP ${res.status}`;
+                try {
+                    const errBody = await res.json();
+                    if (errBody && errBody.message) errMsg = errBody.message;
+                } catch (_) {}
+                throw new Error(errMsg);
+            }
+
+            const json = await res.json();
+            ghFileSha = json.sha || null;
+            const decoded = decodeBase64Utf8(json.content || '');
+            const parsed = JSON.parse(decoded);
+            if (!Array.isArray(parsed)) {
+                throw new Error('El JSON remoto no contiene un arreglo de pagos.');
+            }
+            return { ok: true, notFound: false, data: parsed.map(normalizePaymentItem) };
+        }
+
+        async function pushPaymentsToGithub(commitMessage = 'Actualizar datos.json desde RentAR') {
+            if (!isGithubConfigured()) return { ok: false, reason: 'not_configured' };
+
+            setSyncBadge('syncing', 'Guardando...');
+
+            try {
+                if (!ghFileSha) {
+                    const check = await fetchPaymentsFromGithub();
+                    if (check.ok && !check.notFound && Array.isArray(check.data) && payments.length === 0) {
+                        payments = check.data;
+                        saveLocalPayments();
+                    }
+                }
+
+                const contentStr = JSON.stringify(payments, null, 2) + '\n';
+                const body = {
+                    message: `${commitMessage} (${getTodayDMY()})`,
+                    content: encodeBase64Utf8(contentStr),
+                    branch: ghConfig.branch.trim()
+                };
+                if (ghFileSha) {
+                    body.sha = ghFileSha;
+                }
+
+                const res = await fetch(getGithubPutUrl(), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${ghConfig.token.trim()}`,
+                        'Accept': 'application/vnd.github+json',
+                        'X-GitHub-Api-Version': '2022-11-28',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                if (!res.ok) {
+                    let errMsg = `HTTP ${res.status}`;
+                    try {
+                        const errBody = await res.json();
+                        if (errBody && errBody.message) errMsg = errBody.message;
+                    } catch (_) {}
+                    throw new Error(errMsg);
+                }
+
+                const result = await res.json();
+                if (result && result.content && result.content.sha) {
+                    ghFileSha = result.content.sha;
+                }
+
+                setSyncBadge('synced', 'Sincronizado ✓');
+                return { ok: true };
+            } catch (err) {
+                console.error('Error sincronizando con GitHub:', err);
+                setSyncBadge('error', 'Error');
+                showToast(`Error GitHub: ${err.message}`);
+                return { ok: false, error: err.message };
+            }
+        }
+
+        async function persistPayments(commitMessage) {
+            saveLocalPayments();
+            renderApp();
+            if (isGithubConfigured()) {
+                await pushPaymentsToGithub(commitMessage);
+            }
+        }
+
+        function openGithubModal() {
+            document.getElementById('ghOwner').value = ghConfig.owner || '';
+            document.getElementById('ghRepo').value = ghConfig.repo || '';
+            document.getElementById('ghBranch').value = ghConfig.branch || 'main';
+            document.getElementById('ghPath').value = ghConfig.path || 'apps/datos.json';
+            document.getElementById('ghToken').value = ghConfig.token || '';
+
+            const feedback = document.getElementById('ghFeedbackBox');
+            feedback.classList.add('hidden');
+            feedback.textContent = '';
+
+            openModal('githubModal');
+        }
+
+        function setGithubModalFeedback(type, text) {
+            const box = document.getElementById('ghFeedbackBox');
+            box.classList.remove('hidden', 'bg-emerald-500/15', 'text-emerald-300', 'border', 'border-emerald-500/30', 'bg-rose-500/15', 'text-rose-300', 'border-rose-500/30', 'bg-blue-500/15', 'text-blue-300', 'border-blue-500/30');
+            if (type === 'success') {
+                box.classList.add('bg-emerald-500/15', 'text-emerald-300', 'border', 'border-emerald-500/30');
+            } else if (type === 'error') {
+                box.classList.add('bg-rose-500/15', 'text-rose-300', 'border', 'border-rose-500/30');
+            } else {
+                box.classList.add('bg-blue-500/15', 'text-blue-300', 'border', 'border-blue-500/30');
+            }
+            box.textContent = text;
+        }
+
+        async function saveAndTestGithubConfig(event) {
+            event.preventDefault();
+            const owner = document.getElementById('ghOwner').value.trim();
+            const repo = document.getElementById('ghRepo').value.trim();
+            const branch = document.getElementById('ghBranch').value.trim() || 'main';
+            const path = (document.getElementById('ghPath').value.trim() || 'apps/datos.json').replace(/^\/+/, '');
+            const token = document.getElementById('ghToken').value.trim();
+
+            if (!owner || !repo || !token) {
+                setGithubModalFeedback('error', 'Completá Usuario, Repositorio y Personal Access Token.');
+                return;
+            }
+
+            ghConfig = { owner, repo, branch, path, token };
+            saveGithubConfigToStorage();
+            ghFileSha = null;
+
+            const btn = document.getElementById('btnTestSync');
+            btn.disabled = true;
+            btn.textContent = 'Probando conexión...';
+            setSyncBadge('syncing', 'Conectando...');
+            setGithubModalFeedback('info', 'Consultando repositorio en GitHub...');
+
+            try {
+                const remote = await fetchPaymentsFromGithub();
+                if (remote.ok && !remote.notFound && Array.isArray(remote.data) && remote.data.length > 0) {
+                    payments = remote.data;
+                    saveLocalPayments();
+                    renderApp();
+                    setSyncBadge('synced', 'Sincronizado ✓');
+                    setGithubModalFeedback('success', `Conectado. Se cargaron ${payments.length} registros desde ${path}.`);
+                } else {
+                    const pushRes = await pushPaymentsToGithub('Inicializar datos.json desde RentAR');
+                    if (pushRes.ok) {
+                        setGithubModalFeedback('success', `Conectado y creado ${path} en ${owner}/${repo} (${branch}).`);
+                    } else {
+                        setGithubModalFeedback('error', `No se pudo crear ${path}: ${pushRes.error}`);
+                    }
+                }
+            } catch (err) {
+                setSyncBadge('error', 'Error');
+                setGithubModalFeedback('error', `No se pudo conectar: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Probar y Sincronizar ahora';
+            }
+        }
+
+        function disconnectGithub() {
+            ghConfig = {
+                ...ghConfig,
+                token: ''
+            };
+            ghFileSha = null;
+            saveGithubConfigToStorage();
+            document.getElementById('ghToken').value = '';
+            setSyncBadge('local', 'Local');
+            setGithubModalFeedback('info', 'Token limpiado de este dispositivo. Los cambios se guardan en local.');
+        }
+
+        function setStatusFilter(filter) {
+            activeStatusFilter = filter;
+            ['all', 'pending', 'paid'].forEach(key => {
+                const btn = document.getElementById(`filter-${key}`);
+                if (!btn) return;
+                if (key === filter) {
+                    btn.className = 'py-1.5 rounded-lg bg-blue-600 text-white shadow-sm transition';
+                } else {
+                    btn.className = 'py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+                }
+            });
+            renderApp();
+        }
+
+        function resetFilterToAll() {
+            activeStatusFilter = 'all';
+            setStatusFilter('all');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleYearFilter() {
+            activeYearFilter = activeYearFilter === 2026 ? null : 2026;
+            const btn = document.getElementById('btnYearSelector');
+            if (btn) {
+                btn.textContent = activeYearFilter ? String(activeYearFilter) : 'Todos';
+            }
+            renderApp();
+        }
+
+        function getFilteredPayments() {
+            return payments
+                .filter(p => {
+                    if (activeYearFilter && Number(p.year) !== Number(activeYearFilter)) return false;
+                    if (activeStatusFilter === 'pending') return p.status !== 'paid';
+                    if (activeStatusFilter === 'paid') return p.status === 'paid';
+                    return true;
+                })
+                .sort((a, b) => {
+                    if (a.year !== b.year) return b.year - a.year;
+                    return getMonthIndex(b.month) - getMonthIndex(a.month);
+                });
+        }
+
+        function renderApp() {
+            const listEl = document.getElementById('paymentsList');
+            const emptyEl = document.getElementById('emptyState');
+            const pendingBadge = document.getElementById('pendingBadge');
+
+            const yearScope = activeYearFilter
+                ? payments.filter(p => Number(p.year) === Number(activeYearFilter))
+                : payments;
+            const pendingCount = yearScope.filter(p => p.status !== 'paid').length;
+
+            if (pendingBadge) {
+                if (pendingCount > 0) {
+                    pendingBadge.textContent = `${pendingCount} ${pendingCount === 1 ? 'pendiente' : 'pendientes'} !`;
+                    pendingBadge.className = 'px-3 py-1 rounded-full text-[13px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30 tabular-nums-strict whitespace-nowrap';
+                } else {
+                    pendingBadge.textContent = 'Al día ✓';
+                    pendingBadge.className = 'px-3 py-1 rounded-full text-[13px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 tabular-nums-strict whitespace-nowrap';
+                }
+            }
+
+            const visibleItems = getFilteredPayments();
+            if (!listEl || !emptyEl) return;
+
+            if (visibleItems.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = visibleItems.map(item => {
+                const isPaid = item.status === 'paid';
+                const hasLateFee = (item.lateFeeAmount || 0) > 0 || (item.lateFeeRate || 0) > 0;
+                const ratePercent = Math.round((item.lateFeeRate || 0) * 100);
+
+                let topLeftHtml = '';
+                let statusPillHtml = '';
+                let cardBorderClass = 'border-slate-700/70';
+                let amountColorClass = 'text-white';
+
+                if (!isPaid) {
+                    cardBorderClass = 'border-amber-400/35';
+                    topLeftHtml = `<span class="text-xs font-semibold text-amber-300 leading-snug block">Ventana: 01/${String(getMonthIndex(item.month)).padStart(2, '0')} al ${formatDateToDMY(item.dueDate)}</span>`;
+                    statusPillHtml = `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30 whitespace-nowrap">Pendiente !</span>`;
+                } else if (hasLateFee) {
+                    cardBorderClass = 'border-rose-400/40';
+                    amountColorClass = 'text-rose-300';
+                    topLeftHtml = `
+                        <span class="text-xs font-semibold text-rose-300 leading-snug block">Abonado fuera de término: ${item.paidDate || '—'}</span>
+                        <span class="text-[11px] font-bold text-rose-400 block mt-0.5">(+${ratePercent}%)</span>
+                    `;
+                    statusPillHtml = `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-400/30 whitespace-nowrap">Abonado con mora !</span>`;
+                } else {
+                    cardBorderClass = 'border-emerald-400/35';
+                    topLeftHtml = `<span class="text-xs font-semibold text-emerald-300 leading-snug block">Abonado: ${item.paidDate || '—'}</span>`;
+                    statusPillHtml = `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">Pagado ✓</span>`;
+                }
+
+                const breakdownText = `Base ${formatCurrencyARSDecimals(item.baseAmount)} + Imp. ${formatCurrencyARSDecimals(item.taxAmount)}`;
+                const lateFeeLineHtml = hasLateFee
+                    ? `<div class="text-[11px] font-semibold text-rose-400 tabular-nums-strict mt-0.5">+ Recargo por mora (${ratePercent}%): ${formatCurrencyARS(item.lateFeeAmount)}</div>`
+                    : '';
+
+                return `
+                    <article onclick="openDetailModal('${item.id}')" class="ios-card ${cardBorderClass} p-4 cursor-pointer select-none">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                ${topLeftHtml}
+                                <h2 class="text-[17px] font-bold text-white leading-tight mt-2">
+                                    Cuota mensual<br>${item.month} ${item.year}
+                                </h2>
+                            </div>
+
+                            <div class="text-right flex flex-col items-end shrink-0">
+                                ${statusPillHtml}
+                                <div class="text-[21px] font-extrabold ${amountColorClass} tracking-tight tabular-nums-strict mt-2">
+                                    ${formatCurrencyARS(item.amount)}
+                                </div>
+                                <div class="text-[11px] text-slate-400 tabular-nums-strict mt-0.5">
+                                    ${breakdownText}
+                                </div>
+                                ${lateFeeLineHtml}
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function openModal(modalId) {
+            const el = document.getElementById(modalId);
+            if (!el) return;
+            el.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            const el = document.getElementById(modalId);
+            if (!el) return;
+            el.classList.add('hidden');
+            const anyOpen = ['formModal', 'detailModal', 'githubModal', 'backupModal'].some(id => {
+                const m = document.getElementById(id);
+                return m && !m.classList.contains('hidden');
+            });
+            if (!anyOpen) {
+                document.body.style.overflow = '';
+            }
+        }
+
+        function handleBackdropClick(event, modalId) {
+            if (event.target && event.target.id === modalId) {
+                closeModal(modalId);
+            }
+        }
+
+        function getNextSuggestedMonth(year) {
+            const yearItems = payments.filter(p => Number(p.year) === Number(year));
+            const existingMonths = new Set(yearItems.map(p => p.month));
+            for (const m of MONTHS_ORDER) {
+                if (!existingMonths.has(m)) return m;
+            }
+            return 'diciembre';
+        }
+
+        function applyQuarterlyPresetIfCreating() {
+            const idVal = document.getElementById('paymentId').value;
+            if (idVal) return;
+            const month = document.getElementById('inputMonth').value;
+            const year = Number(document.getElementById('inputYear').value) || 2026;
+            const monthIdx = getMonthIndex(month);
+            const quarter = getQuarterByMonth(month);
+            const preset = QUARTERLY_PRESETS[quarter] || QUARTERLY_PRESETS[4];
+
+            document.getElementById('inputBaseAmount').value = preset.base.toFixed(2);
+            document.getElementById('inputTaxAmount').value = preset.tax.toFixed(2);
+            document.getElementById('inputDueDate').value = `${year}-${String(monthIdx).padStart(2, '0')}-20`;
+            document.getElementById('inputNotes').value = `${preset.noteBase} · Ventana 01 al 20`;
+            recalculateTotalPreview();
+        }
+
+        function togglePaidDateField() {
+            const status = document.getElementById('inputStatus').value;
+            const wrapper = document.getElementById('paidDateWrapper');
+            const paidInput = document.getElementById('inputPaidDate');
+            if (status === 'paid') {
+                wrapper.classList.remove('opacity-50');
+                if (!paidInput.value) {
+                    paidInput.value = getTodayDMY();
+                }
+            } else {
+                wrapper.classList.add('opacity-50');
+            }
+        }
+
+        function recalculateTotalPreview() {
+            const base = Number(document.getElementById('inputBaseAmount').value) || 0;
+            const tax = Number(document.getElementById('inputTaxAmount').value) || 0;
+            const status = document.getElementById('inputStatus').value;
+            const paidDate = document.getElementById('inputPaidDate').value;
+
+            const calc = computePaymentAmounts(base, tax, status, paidDate);
+            const ratePercent = Math.round(calc.lateFeeRate * 100);
+
+            document.getElementById('previewSubtotal').textContent = formatCurrencyARSDecimals(calc.subtotal);
+            document.getElementById('previewLateFeeLabel').textContent = `Recargo por mora (${ratePercent}%)`;
+            document.getElementById('previewLateFeeAmount').textContent = formatCurrencyARSDecimals(calc.lateFeeAmount);
+            document.getElementById('previewTotalAmount').textContent = formatCurrencyARS(calc.amount);
+
+            const hint = document.getElementById('lateFeeHint');
+            if (status === 'paid') {
+                if (calc.dayOfMonth) {
+                    hint.textContent = ratePercent > 0
+                        ? `Día ${calc.dayOfMonth} del mes → aplica +${ratePercent}% de mora.`
+                        : `Día ${calc.dayOfMonth} del mes → abonado en término (0% mora).`;
+                } else {
+                    hint.textContent = 'Ingresá la fecha en formato DD/MM/AAAA para calcular la mora.';
+                }
+            } else {
+                hint.textContent = 'Días 1–5: 0% · 6–10: +3% · 11–15: +6% · 16–20: +9%';
+            }
+        }
+
+        function openCreateModal() {
+            document.getElementById('paymentId').value = '';
+            document.getElementById('formModalTitle').textContent = 'Registrar pago / Agregar mes';
+
+            const year = activeYearFilter || 2026;
+            const nextMonth = getNextSuggestedMonth(year);
+            document.getElementById('inputYear').value = year;
+            document.getElementById('inputMonth').value = nextMonth;
+            document.getElementById('inputStatus').value = 'pending';
+            document.getElementById('inputPaidDate').value = '';
+            document.getElementById('inputMethod').value = 'Transferencia';
+
+            applyQuarterlyPresetIfCreating();
+            togglePaidDateField();
+            openModal('formModal');
+        }
+
+        function openEditModal(paymentId) {
+            const item = payments.find(p => p.id === paymentId);
+            if (!item) return;
+
+            document.getElementById('paymentId').value = item.id;
+            document.getElementById('formModalTitle').textContent = `Editar cuota · ${item.month} ${item.year}`;
+            document.getElementById('inputMonth').value = item.month;
+            document.getElementById('inputYear').value = item.year;
+            document.getElementById('inputBaseAmount').value = Number(item.baseAmount || 0).toFixed(2);
+            document.getElementById('inputTaxAmount').value = Number(item.taxAmount || 0).toFixed(2);
+            document.getElementById('inputStatus').value = item.status;
+            document.getElementById('inputDueDate').value = item.dueDate || '';
+            document.getElementById('inputPaidDate').value = item.paidDate || '';
+            document.getElementById('inputMethod').value = item.method || 'Transferencia';
+            document.getElementById('inputNotes').value = item.notes || '';
+
+            togglePaidDateField();
+            recalculateTotalPreview();
+            openModal('formModal');
+        }
+
+        async function savePayment(event) {
+            event.preventDefault();
+
+            const existingId = document.getElementById('paymentId').value.trim();
+            const month = document.getElementById('inputMonth').value;
+            const year = Number(document.getElementById('inputYear').value) || 2026;
+            const baseAmount = Number(document.getElementById('inputBaseAmount').value) || 0;
+            const taxAmount = Number(document.getElementById('inputTaxAmount').value) || 0;
+            const status = document.getElementById('inputStatus').value === 'paid' ? 'paid' : 'pending';
+            const dueDate = document.getElementById('inputDueDate').value;
+            const paidDate = status === 'paid' ? (document.getElementById('inputPaidDate').value.trim() || getTodayDMY()) : '';
+            const method = document.getElementById('inputMethod').value;
+            const notes = document.getElementById('inputNotes').value.trim();
+
+            const calc = computePaymentAmounts(baseAmount, taxAmount, status, paidDate);
+            const id = existingId || `rent-${year}-${String(getMonthIndex(month)).padStart(2, '0')}-${Date.now().toString().slice(-4)}`;
+
+            const record = normalizePaymentItem({
+                id,
+                month,
+                year,
+                baseAmount: calc.baseAmount,
+                taxAmount: calc.taxAmount,
+                lateFeeRate: calc.lateFeeRate,
+                lateFeeAmount: calc.lateFeeAmount,
+                amount: calc.amount,
+                dueDate,
+                method,
+                status,
+                paidDate,
+                notes
+            });
+
+            const idx = payments.findIndex(p => p.id === id);
+            if (idx >= 0) {
+                payments[idx] = record;
+            } else {
+                payments.push(record);
+            }
+
+            closeModal('formModal');
+            showToast(existingId ? 'Cuota actualizada' : 'Pago registrado');
+            await persistPayments(`Guardar cuota ${month} ${year}`);
+        }
+
+        function openDetailModal(paymentId) {
+            const item = payments.find(p => p.id === paymentId);
+            if (!item) return;
+            selectedPaymentId = item.id;
+
+            const isPaid = item.status === 'paid';
+            const hasLateFee = (item.lateFeeAmount || 0) > 0 || (item.lateFeeRate || 0) > 0;
+            const ratePercent = Math.round((item.lateFeeRate || 0) * 100);
+
+            const pill = document.getElementById('detailStatusPill');
+            if (!isPaid) {
+                pill.textContent = 'Pendiente';
+                pill.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-1.5 bg-amber-500/15 text-amber-300 border border-amber-400/30';
+            } else if (hasLateFee) {
+                pill.textContent = `Abonado con mora (+${ratePercent}%)`;
+                pill.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-1.5 bg-rose-500/15 text-rose-300 border border-rose-400/30';
+            } else {
+                pill.textContent = 'Pagado';
+                pill.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-1.5 bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
+            }
+
+            document.getElementById('detailTitle').textContent = `Cuota mensual ${item.month} ${item.year}`;
+            document.getElementById('detailSubtitle').textContent = `Vencimiento ${formatDateToDMY(item.dueDate)}`;
+            document.getElementById('detailBaseAmount').textContent = formatCurrencyARSDecimals(item.baseAmount);
+            document.getElementById('detailTaxAmount').textContent = formatCurrencyARSDecimals(item.taxAmount);
+            document.getElementById('detailLateFeeLabel').textContent = `Recargo por mora (${ratePercent}%)`;
+            document.getElementById('detailLateFeeAmount').textContent = formatCurrencyARSDecimals(item.lateFeeAmount);
+            document.getElementById('detailAmount').textContent = formatCurrencyARS(item.amount);
+            document.getElementById('detailDueDate').textContent = formatDateToDMY(item.dueDate);
+            document.getElementById('detailPaidDate').textContent = item.paidDate || '—';
+            document.getElementById('detailMethod').textContent = item.method || '—';
+            document.getElementById('detailNotes').textContent = item.notes || 'Sin notas adicionales.';
+
+            const btnToggle = document.getElementById('btnTogglePaidDetail');
+            if (isPaid) {
+                btnToggle.textContent = 'Marcar como pendiente';
+                btnToggle.className = 'w-full py-3 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30 font-semibold text-sm active:scale-[0.99] transition';
+            } else {
+                btnToggle.textContent = 'Marcar como pagado hoy';
+                btnToggle.className = 'w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm active:scale-[0.99] transition';
+            }
+
+            openModal('detailModal');
+        }
+
+        async function togglePaidFromDetail() {
+            if (!selectedPaymentId) return;
+            const idx = payments.findIndex(p => p.id === selectedPaymentId);
+            if (idx < 0) return;
+
+            const current = payments[idx];
+            const nextStatus = current.status === 'paid' ? 'pending' : 'paid';
+            const nextPaidDate = nextStatus === 'paid' ? (current.paidDate || getTodayDMY()) : '';
+            const calc = computePaymentAmounts(current.baseAmount, current.taxAmount, nextStatus, nextPaidDate);
+
+            payments[idx] = normalizePaymentItem({
+                ...current,
+                status: nextStatus,
+                paidDate: nextPaidDate,
+                lateFeeRate: calc.lateFeeRate,
+                lateFeeAmount: calc.lateFeeAmount,
+                amount: calc.amount
+            });
+
+            closeModal('detailModal');
+            showToast(nextStatus === 'paid' ? 'Marcado como pagado' : 'Marcado como pendiente');
+            await persistPayments(`Cambiar estado ${current.month} ${current.year} a ${nextStatus}`);
+        }
+
+        function editFromDetail() {
+            const id = selectedPaymentId;
+            closeModal('detailModal');
+            if (id) openEditModal(id);
+        }
+
+        async function deleteFromDetail() {
+            if (!selectedPaymentId) return;
+            const target = payments.find(p => p.id === selectedPaymentId);
+            payments = payments.filter(p => p.id !== selectedPaymentId);
+            selectedPaymentId = null;
+
+            closeModal('detailModal');
+            showToast('Talón eliminado');
+            await persistPayments(target ? `Eliminar cuota ${target.month} ${target.year}` : 'Eliminar cuota');
+        }
+
+        function openBackupModal() {
+            document.getElementById('backupJsonArea').value = JSON.stringify(payments, null, 2);
+            const fb = document.getElementById('backupFeedback');
+            fb.classList.add('hidden');
+            openModal('backupModal');
+        }
+
+        async function copyBackupJson() {
+            const area = document.getElementById('backupJsonArea');
+            const fb = document.getElementById('backupFeedback');
+            try {
+                await navigator.clipboard.writeText(area.value);
+                fb.textContent = 'JSON copiado al portapapeles.';
+                fb.className = 'text-xs font-medium text-emerald-400';
+                fb.classList.remove('hidden');
+            } catch (_) {
+                area.select();
+                document.execCommand('copy');
+                fb.textContent = 'JSON seleccionado/copiado.';
+                fb.className = 'text-xs font-medium text-emerald-400';
+                fb.classList.remove('hidden');
+            }
+        }
+
+        async function importBackupJson() {
+            const area = document.getElementById('backupJsonArea');
+            const fb = document.getElementById('backupFeedback');
+            try {
+                const parsed = JSON.parse(area.value);
+                if (!Array.isArray(parsed)) {
+                    throw new Error('El contenido debe ser un arreglo JSON [...]');
+                }
+                payments = parsed.map(normalizePaymentItem);
+                fb.textContent = `Se importaron ${payments.length} registros correctamente.`;
+                fb.className = 'text-xs font-medium text-emerald-400';
+                fb.classList.remove('hidden');
+                await persistPayments('Importar respaldo JSON');
+            } catch (err) {
+                fb.textContent = `Error en JSON: ${err.message}`;
+                fb.className = 'text-xs font-medium text-rose-400';
+                fb.classList.remove('hidden');
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                ['formModal', 'detailModal', 'githubModal', 'backupModal'].forEach(closeModal);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            loadLocalPayments();
+            loadGithubConfig();
+            renderApp();
+
+            if (isGithubConfigured()) {
+                setSyncBadge('syncing', 'Sincronizando...');
+                try {
+                    const remote = await fetchPaymentsFromGithub();
+                    if (remote.ok && !remote.notFound && Array.isArray(remote.data) && remote.data.length > 0) {
+                        payments = remote.data;
+                        saveLocalPayments();
+                        renderApp();
+                        setSyncBadge('synced', 'Sincronizado ✓');
+                    } else if (remote.ok && remote.notFound) {
+                        await pushPaymentsToGithub('Crear datos.json inicial');
+                    }
+                } catch (err) {
+                    console.warn('No se pudo sincronizar al iniciar:', err.message);
+                    setSyncBadge('error', 'Error');
+                }
+            } else {
+                setSyncBadge('local', 'Local');
+            }
+        });
+    </script>
+</body>
+</html>
