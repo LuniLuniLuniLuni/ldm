@@ -21,42 +21,51 @@
     <style>
         :root {
             --renar-bg: #070B10;
-            --renar-panel: rgba(11, 20, 32, 0.90);
-            --renar-card: rgba(18, 28, 43, 0.92);
+            --renar-panel: rgba(11, 20, 32, 0.78);
+            --renar-card: rgba(18, 28, 43, 0.80);
             --renar-blue: #2563EB;
             --renar-blue-hover: #1D4ED8;
-            --renar-border: rgba(59, 130, 246, 0.28);
+            --renar-border: rgba(59, 130, 246, 0.32);
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-            background-color: var(--renar-bg);
-            color: #E2E8F0;
-            margin: 0;
-            padding: 0;
-            -webkit-font-smoothing: antialiased;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            -webkit-user-select: none;
-            overflow-x: hidden;
-        }
-
-        /* Fondo directo desde background.jpg sin capas ni degradados encima */
+        /* Fondo directo desde background.jpg optimizado para escritorio y móvil */
         .renar-backdrop {
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
             z-index: 0;
             pointer-events: none;
+            background-color: var(--renar-bg);
             background-image: url('background.jpg'), url('https://rent.ar/login-background.57f48fab9c41f295.jpg');
-            background-position: center center;
+            background-position: left center;
             background-size: cover;
             background-repeat: no-repeat;
         }
 
+        @media (max-width: 768px) {
+            .renar-backdrop {
+                background-position: 14% center;
+                background-size: auto 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .renar-backdrop {
+                background-position: 18% center;
+                background-size: auto 100%;
+            }
+        }
+
         .renar-frame-box {
             background: var(--renar-panel);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border: 1px solid var(--renar-border);
-            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }
 
         .renar-logo-badge {
@@ -74,9 +83,11 @@
 
         .ios-card {
             background: var(--renar-card);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border-radius: 16px;
-            border: 1px solid rgba(148, 163, 184, 0.14);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
             transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
@@ -170,8 +181,8 @@
                             </svg>
                         </span>
                         <div class="flex items-baseline leading-none">
-                            <span class="text-[17px] font-extrabold tracking-tight text-white">Rent.</span>
-                            <span class="text-[17px] font-extrabold tracking-tight text-blue-400">AR</span>
+                            <span class="text-[17px] font-extrabold tracking-tight text-white">Ren</span>
+                            <span class="text-[17px] font-extrabold tracking-tight text-blue-400">tAR</span>
                         </div>
                     </div>
                 </div>
