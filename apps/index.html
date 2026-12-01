@@ -481,7 +481,7 @@
                     </div>
                     <div>
                         <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Archivo JSON</label>
-                        <input id="gh-path" type="text" value="datos.json" required placeholder="datos.json" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        <input id="gh-path" type="text" value="apps/datos.json" required placeholder="apps/datos.json" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
                     </div>
                 </div>
 
@@ -520,12 +520,11 @@
         const LEGACY_STORAGE_KEY = 'renta_tracker_2026_v4';
         const GITHUB_CONFIG_KEY = 'renta_github_sync_config_v1';
         const GITHUB_DISCONNECTED_KEY = 'renta_github_sync_disconnected_v1';
-        const EMBEDDED_GITHUB_CONFIG = {
+        const PRESET_GITHUB_META = {
             owner: 'LuniLuniLuniLuni',
             repo: 'ldm',
             branch: 'main',
-            path: 'apps/datos.json',
-            token: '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'
+            path: 'apps/datos.json'
         };
         const DEFAULT_BASE_RENT = 347132.12;
         const DEFAULT_TAX_AMOUNT = 62867.88;
@@ -715,23 +714,16 @@
         function getGithubConfig() {
             try {
                 const raw = localStorage.getItem(GITHUB_CONFIG_KEY);
-                if (raw) {
-                    const cfg = JSON.parse(raw);
-                    if (cfg && cfg.owner && cfg.repo && cfg.token) {
-                        return {
-                            owner: cfg.owner.trim(),
-                            repo: cfg.repo.trim(),
-                            branch: (cfg.branch || 'main').trim(),
-                            path: (cfg.path || 'apps/datos.json').replace(/^\/+/, '').trim(),
-                            token: cfg.token.trim()
-                        };
-                    }
-                }
-                const manuallyDisconnected = localStorage.getItem(GITHUB_DISCONNECTED_KEY) === '1';
-                if (!manuallyDisconnected && EMBEDDED_GITHUB_CONFIG.token) {
-                    return { ...EMBEDDED_GITHUB_CONFIG };
-                }
-                return null;
+                if (!raw) return null;
+                const cfg = JSON.parse(raw);
+                if (!cfg || !cfg.owner || !cfg.repo || !cfg.token) return null;
+                return {
+                    owner: cfg.owner.trim(),
+                    repo: cfg.repo.trim(),
+                    branch: (cfg.branch || 'main').trim(),
+                    path: (cfg.path || 'apps/datos.json').replace(/^\/+/, '').trim(),
+                    token: cfg.token.trim()
+                };
             } catch (e) {
                 return null;
             }
@@ -920,10 +912,10 @@
                 document.getElementById('gh-token').value = cfg.token;
                 disconnectBtn.classList.remove('hidden');
             } else {
-                document.getElementById('gh-owner').value = '';
-                document.getElementById('gh-repo').value = '';
-                document.getElementById('gh-branch').value = 'main';
-                document.getElementById('gh-path').value = 'datos.json';
+                document.getElementById('gh-owner').value = PRESET_GITHUB_META.owner;
+                document.getElementById('gh-repo').value = PRESET_GITHUB_META.repo;
+                document.getElementById('gh-branch').value = PRESET_GITHUB_META.branch;
+                document.getElementById('gh-path').value = PRESET_GITHUB_META.path;
                 document.getElementById('gh-token').value = '';
                 disconnectBtn.classList.add('hidden');
             }
@@ -944,7 +936,7 @@
                 owner: document.getElementById('gh-owner').value.trim(),
                 repo: document.getElementById('gh-repo').value.trim(),
                 branch: document.getElementById('gh-branch').value.trim() || 'main',
-                path: document.getElementById('gh-path').value.replace(/^\/+/, '').trim() || 'datos.json',
+                path: document.getElementById('gh-path').value.replace(/^\/+/, '').trim() || 'apps/datos.json',
                 token: document.getElementById('gh-token').value.trim()
             };
 
