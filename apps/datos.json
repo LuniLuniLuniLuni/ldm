@@ -175,8 +175,8 @@
     "amount": 410000,
     "dueDate": "2026-12-20",
     "method": "Transferencia",
-    "status": "paid",
-    "paidDate": "01/12/2026",
+    "status": "pending",
+    "paidDate": "",
     "notes": "Trimestre 4 · Ventana habilitada del 01 al 20"
   }
 ]
