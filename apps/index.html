@@ -1,17 +1,8 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <!-- Configuración PWA y Safari iOS para usar como App nativa -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Rent.Ar">
-    <meta name="theme-color" content="#0284C7">
-    <title>Rent.Ar · Pagos de Alquiler</title>
+<meta name="theme-color" content="#070B10">
+    <title>RentAR · Pagos de Alquiler</title>
 
-    <!-- Ícono dinámico para pantalla de inicio de iPhone (SVG data URI con marca Rent.Ar) -->
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230284C7'/%3E%3Crect x='22' y='22' width='136' height='136' rx='28' fill='none' stroke='%23ffffff' stroke-opacity='0.22' stroke-width='3'/%3E%3Ctext x='90' y='82' text-anchor='middle' fill='%23ffffff' font-family='Inter, system-ui, -apple-system, sans-serif' font-size='34' font-weight='800' letter-spacing='-1'%3ERent%3C/text%3E%3Crect x='54' y='96' width='72' height='32' rx='10' fill='%23E0F2FE'/%3E%3Ctext x='90' y='118' text-anchor='middle' fill='%230369A1' font-family='Inter, system-ui, -apple-system, sans-serif' font-size='20' font-weight='800' letter-spacing='0.5'%3E.AR%3C/text%3E%3C/svg%3E">
+    <!-- Ícono dinámico para pantalla de inicio de iPhone (emblema circular RentAR con casita-T) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23070B10'/%3E%3Ccircle cx='90' cy='90' r='54' fill='%23FFFFFF'/%3E%3Cpath d='M52 84L90 54L128 84' fill='none' stroke='%232563EB' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='90' y1='54' x2='90' y2='124' stroke='%232563EB' stroke-width='4.5' stroke-linecap='round'/%3E%3Ctext x='67' y='103' text-anchor='middle' fill='%232563EB' font-family='Inter, system-ui, sans-serif' font-size='18' font-weight='800'%3ERen%3C/text%3E%3Ctext x='113' y='103' text-anchor='middle' fill='%232563EB' font-family='Inter, system-ui, sans-serif' font-size='18' font-weight='800'%3EAR%3C/text%3E%3C/svg%3E">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -22,16 +13,18 @@
 
     <style>
         :root {
-            --sky-primary: #0284C7;
-            --sky-dark: #0369A1;
-            --sky-bg: #F0F9FF;
-            --sky-container: #E0F2FE;
+            --renar-bg: #070B10;
+            --renar-panel: rgba(11, 20, 32, 0.92);
+            --renar-card: #121C2B;
+            --renar-blue: #2563EB;
+            --renar-blue-hover: #1D4ED8;
+            --renar-border: rgba(59, 130, 246, 0.28);
         }
 
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-            background-color: var(--sky-bg);
-            color: #1E293B;
+            background-color: var(--renar-bg);
+            color: #E2E8F0;
             margin: 0;
             padding: 0;
             -webkit-font-smoothing: antialiased;
@@ -41,29 +34,79 @@
             overflow-x: hidden;
         }
 
-        input, select, textarea {
-            user-select: auto;
-            -webkit-user-select: auto;
+        /* Fondo geométrico oscuro con franja diagonal gris/roja/ámbar inspirado en RenAR */
+        .renar-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 65% 25%, rgba(37, 99, 235, 0.11), transparent 48%),
+                linear-gradient(145deg, #090D14 0%, #05070A 65%, #11161F 100%);
+            overflow: hidden;
         }
 
-        .brand-wordmark {
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            line-height: 1;
+        .renar-backdrop::before {
+            content: '';
+            position: absolute;
+            top: -12%;
+            left: -22%;
+            width: 56%;
+            height: 128%;
+            transform: rotate(-28deg);
+            background: linear-gradient(
+                90deg,
+                rgba(148, 163, 184, 0.22) 0%,
+                rgba(203, 213, 225, 0.34) 36%,
+                rgba(15, 23, 42, 0.92) 44%,
+                rgba(220, 38, 38, 0.72) 50%,
+                rgba(245, 158, 11, 0.78) 54%,
+                rgba(7, 11, 16, 0) 64%
+            );
         }
 
-        .brand-tld-pill {
+        .renar-backdrop::after {
+            content: '';
+            position: absolute;
+            bottom: -18%;
+            left: -14%;
+            width: 58%;
+            height: 62%;
+            transform: rotate(-16deg);
+            background-image:
+                linear-gradient(30deg, rgba(148, 163, 184, 0.09) 12%, transparent 12.5%, transparent 87%, rgba(148, 163, 184, 0.09) 87.5%),
+                linear-gradient(150deg, rgba(148, 163, 184, 0.09) 12%, transparent 12.5%, transparent 87%, rgba(148, 163, 184, 0.09) 87.5%),
+                linear-gradient(30deg, rgba(148, 163, 184, 0.09) 12%, transparent 12.5%, transparent 87%, rgba(148, 163, 184, 0.09) 87.5%),
+                linear-gradient(150deg, rgba(148, 163, 184, 0.09) 12%, transparent 12.5%, transparent 87%, rgba(148, 163, 184, 0.09) 87.5%),
+                linear-gradient(60deg, rgba(148, 163, 184, 0.06) 25%, transparent 25.5%, transparent 75%, rgba(148, 163, 184, 0.06) 75%);
+            background-size: 40px 70px;
+            background-color: rgba(15, 23, 42, 0.42);
+            mask-image: linear-gradient(to top right, rgba(0, 0, 0, 0.85), transparent 78%);
+            -webkit-mask-image: linear-gradient(to top right, rgba(0, 0, 0, 0.85), transparent 78%);
+        }
+
+        .renar-frame-box {
+            background: var(--renar-panel);
+            border: 1px solid var(--renar-border);
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .renar-logo-badge {
+            width: 36px;
+            height: 36px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 2px 6px;
-            border-radius: 6px;
-            background-color: #E0F2FE;
-            color: #0369A1;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-            line-height: 1.1;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        input, select, textarea {
+            user-select: auto;
+            -webkit-user-select: auto;
         }
 
         @keyframes slideUp {
@@ -90,48 +133,51 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#F0F9FF] text-[#1E293B]">
+<body class="min-h-screen flex flex-col bg-[#070B10] text-[#E2E8F0]">
+    <div class="renar-backdrop" aria-hidden="true"></div>
 
     <!-- ========================================================= -->
-    <!-- HEADER SUPERIOR CELESTE CON LOGO RENT.AR                   -->
+    <!-- HEADER SUPERIOR ESTILO RENAR                               -->
     <!-- ========================================================= -->
-    <header class="sticky top-0 z-30 bg-[#0284C7] text-white shadow-sm pt-[env(safe-area-inset-top,12px)]">
+    <header class="sticky top-0 z-30 bg-[#070D16]/90 backdrop-blur-md text-white border-b border-blue-500/20 pt-[env(safe-area-inset-top,12px)]">
         <div class="max-w-md mx-auto px-4 h-14 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 min-w-0">
-                <button type="button" onclick="openBackupModal()" aria-label="Opciones y respaldo" class="p-1.5 -ml-1.5 rounded-full active:bg-white/15 transition flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <div class="flex items-center gap-2 min-w-0">
+                <button type="button" onclick="openBackupModal()" aria-label="Opciones y respaldo" class="p-1.5 -ml-1.5 rounded-full active:bg-white/10 transition flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="15 18 9 12 15 6"></polyline>
-                    </svg>
-                </button>
-
-                <!-- Logo tipográfico Rent.Ar -->
-                <a href="#" onclick="event.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'});" class="inline-flex items-center gap-1.5 select-none group" aria-label="Rent.Ar inicio">
-                    <span class="w-6 h-6 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                        <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 10.5L12 3l9 7.5"></path>
-                            <path d="M5 9.5V20h14V9.5"></path>
+                <!-- Emblema circular blanco con casita-T + palabra RentAR -->
+                <a href="#" onclick="event.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'});" class="inline-flex items-center gap-2 select-none" aria-label="RentAR inicio">
+                    <span class="renar-logo-badge" aria-hidden="true">
+                        <svg class="w-8 h-8" viewBox="0 0 48 48" fill="none">
+                            <!-- Techo de casita sobre la T central -->
+                            <path d="M11 22L24 12L37 22" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- Travesaño superior y mástil vertical que forman la T -->
+                            <line x1="20.5" y1="21.5" x2="27.5" y2="21.5" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+                            <line x1="24" y1="12" x2="24" y2="38" stroke="#2563EB" stroke-width="2.1" stroke-linecap="round"/>
+                            <text x="15.2" y="30" text-anchor="middle" fill="#2563EB" font-family="Inter, sans-serif" font-size="8" font-weight="800">Ren</text>
+                            <text x="32.5" y="30" text-anchor="middle" fill="#2563EB" font-family="Inter, sans-serif" font-size="8" font-weight="800">AR</text>
                         </svg>
                     </span>
-                    <span class="brand-wordmark text-[18px] text-white flex items-center gap-1">
-                        <span>Rent</span><span class="brand-tld-pill">.AR</span>
+                    <span class="font-extrabold text-[18px] tracking-[-0.02em] text-white">
+                        Rent<span class="text-blue-400">AR</span>
                     </span>
                 </a>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" id="github-status-btn" onclick="openGithubModal()" aria-label="Sincronización con GitHub" class="flex items-center gap-1 bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold rounded-full px-2.5 py-1.5 border border-white/25 transition active:scale-95 cursor-pointer">
-                    <span id="github-status-dot" class="w-2 h-2 rounded-full bg-slate-200"></span>
+                <button type="button" id="github-status-btn" onclick="openGithubModal()" aria-label="Sincronización con GitHub" class="flex items-center gap-1.5 bg-[#121C2B] hover:bg-[#19273C] text-slate-200 text-[11px] font-semibold rounded-full px-2.5 py-1.5 border border-blue-500/25 transition active:scale-95 cursor-pointer">
+                    <span id="github-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <span id="github-status-label">Local</span>
                 </button>
 
-                <select id="year-filter" onchange="renderRentList()" aria-label="Filtrar por año" class="bg-white/15 text-white text-[12px] font-semibold rounded-full px-2.5 py-1.5 border border-white/25 focus:outline-none appearance-none text-center cursor-pointer">
-                    <option value="all" class="text-slate-800">Todos</option>
-                    <option value="2025" class="text-slate-800">2025</option>
-                    <option value="2026" selected class="text-slate-800">2026</option>
-                    <option value="2027" class="text-slate-800">2027</option>
+                <select id="year-filter" onchange="renderRentList()" aria-label="Filtrar por año" class="bg-[#121C2B] text-slate-200 text-[12px] font-semibold rounded-full px-2.5 py-1.5 border border-blue-500/25 focus:outline-none appearance-none text-center cursor-pointer">
+                    <option value="all" class="bg-[#0B1420] text-slate-200">Todos</option>
+                    <option value="2025" class="bg-[#0B1420] text-slate-200">2025</option>
+                    <option value="2026" selected class="bg-[#0B1420] text-slate-200">2026</option>
+                    <option value="2027" class="bg-[#0B1420] text-slate-200">2027</option>
                 </select>
 
-                <button type="button" onclick="openFormModal()" aria-label="Agregar cuota" class="w-8 h-8 rounded-full bg-white text-[#0284C7] font-bold flex items-center justify-center shadow-sm active:scale-95 transition shrink-0">
+                <button type="button" onclick="openFormModal()" aria-label="Agregar cuota" class="w-8 h-8 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold flex items-center justify-center shadow-sm active:scale-95 transition shrink-0">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="12" y1="5" x2="12" y2="19"></line>
                         <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -144,75 +190,75 @@
     <!-- ========================================================= -->
     <!-- CONTENIDO PRINCIPAL                                       -->
     <!-- ========================================================= -->
-    <main class="flex-1 w-full max-w-md mx-auto px-4 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom,16px))]">
+    <main class="relative z-10 flex-1 w-full max-w-md mx-auto px-4 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom,16px))]">
 
-        <!-- Tarjeta Contenedora Celeste -->
-        <section class="bg-[#E0F2FE]/85 rounded-[24px] p-4 sm:p-5 shadow-[0_2px_12px_rgba(2,132,199,0.06)] border border-[#BAE6FD]/60">
+        <!-- Tarjeta Contenedora Estilo Login/Panel RenAR -->
+        <section class="renar-frame-box rounded-[18px] p-4 sm:p-5">
 
             <div class="flex items-center justify-between mb-3.5 px-0.5">
                 <div>
-                    <h2 class="text-[20px] font-bold text-[#0F172A] tracking-[-0.02em] leading-tight">Talones disponibles</h2>
-                    <p class="text-[11px] font-medium text-[#0369A1]/80 mt-0.5">Control mensual · <span class="font-bold">Rent.Ar</span></p>
+                    <h2 class="text-[19px] font-bold text-white tracking-[-0.02em] leading-tight">Talones disponibles</h2>
+                    <p class="text-[11px] font-medium text-blue-300/80 mt-0.5">Panel de alquileres · <span class="font-bold text-blue-400">RentAR</span></p>
                 </div>
-                <span id="summary-badge" class="text-[12px] font-semibold text-[#0369A1] bg-white/80 px-2.5 py-0.5 rounded-full shrink-0">
+                <span id="summary-badge" class="text-[12px] font-semibold text-emerald-300 bg-emerald-950/70 border border-emerald-500/30 px-2.5 py-0.5 rounded-full shrink-0">
                     Al día ✓
                 </span>
             </div>
 
-            <button type="button" onclick="openFormModal()" class="w-full py-3.5 px-5 rounded-full bg-[#0284C7] active:bg-[#0369A1] text-white font-semibold text-[15px] tracking-[-0.01em] shadow-[0_3px_10px_rgba(2,132,199,0.28)] transition active:scale-[0.985] mb-3.5 flex items-center justify-center gap-2">
+            <button type="button" onclick="openFormModal()" class="w-full py-3 px-5 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white font-semibold text-[14.5px] tracking-[-0.01em] shadow-[0_4px_14px_rgba(37,99,235,0.35)] transition active:scale-[0.985] mb-3.5 flex items-center justify-center gap-2">
                 <span>Registrar pago / Agregar mes</span>
             </button>
 
-            <div class="grid grid-cols-3 gap-1.5 bg-[#BAE6FD]/60 p-1 rounded-full mb-4 text-[12.5px] font-semibold">
-                <button type="button" onclick="setStatusFilter('all')" data-filter="all" class="filter-tab py-1.5 rounded-full bg-white text-[#0284C7] shadow-xs transition">
+            <div class="grid grid-cols-3 gap-1.5 bg-[#162030] border border-slate-700/60 p-1 rounded-[10px] mb-4 text-[12.5px] font-semibold">
+                <button type="button" onclick="setStatusFilter('all')" data-filter="all" class="filter-tab py-1.5 rounded-[7px] bg-[#2563EB] text-white shadow-xs transition">
                     Todos
                 </button>
-                <button type="button" onclick="setStatusFilter('pending')" data-filter="pending" class="filter-tab py-1.5 rounded-full text-[#0369A1] transition">
+                <button type="button" onclick="setStatusFilter('pending')" data-filter="pending" class="filter-tab py-1.5 rounded-[7px] text-slate-300 transition">
                     Pendientes
                 </button>
-                <button type="button" onclick="setStatusFilter('paid')" data-filter="paid" class="filter-tab py-1.5 rounded-full text-[#0369A1] transition">
+                <button type="button" onclick="setStatusFilter('paid')" data-filter="paid" class="filter-tab py-1.5 rounded-[7px] text-slate-300 transition">
                     Pagados
                 </button>
             </div>
 
             <div id="rent-cards-container" class="space-y-3"></div>
 
-            <div id="empty-state" class="hidden bg-white/90 rounded-2xl p-6 text-center my-2">
-                <p class="text-[15px] font-semibold text-slate-700 mb-1">No hay registros en esta vista</p>
-                <p class="text-[13px] text-slate-500">Tocá el botón celeste de arriba para agregar una cuota mensual.</p>
+            <div id="empty-state" class="hidden bg-[#121C2B] border border-slate-700/60 rounded-[12px] p-6 text-center my-2">
+                <p class="text-[15px] font-semibold text-slate-200 mb-1">No hay registros en esta vista</p>
+                <p class="text-[13px] text-slate-400">Tocá el botón azul de arriba para agregar una cuota mensual.</p>
             </div>
         </section>
 
         <!-- Resumen anual -->
-        <section class="mt-4 bg-white rounded-[20px] p-4 border border-[#E0F2FE] shadow-[0_1px_4px_rgba(2,132,199,0.04)] flex items-center justify-between">
+        <section class="mt-4 renar-frame-box rounded-[14px] p-4 flex items-center justify-between">
             <div>
-                <p class="text-[12px] font-medium text-slate-500">Total abonado en el período</p>
-                <p id="total-paid-year" class="text-[18px] font-bold text-[#0F172A] mt-0.5">$ 0</p>
+                <p class="text-[12px] font-medium text-slate-400">Total abonado en el período</p>
+                <p id="total-paid-year" class="text-[18px] font-bold text-white mt-0.5">$ 0</p>
             </div>
-            <button type="button" onclick="openBackupModal()" class="text-[12.5px] font-semibold text-[#0284C7] bg-[#F0F9FF] px-3.5 py-2 rounded-full active:bg-[#E0F2FE] transition">
+            <button type="button" onclick="openBackupModal()" class="text-[12.5px] font-semibold text-blue-400 hover:text-blue-300 bg-[#121C2B] border border-blue-500/25 px-3.5 py-2 rounded-[8px] transition">
                 Respaldo JSON
             </button>
         </section>
 
         <!-- Pie de marca discreto -->
-        <footer class="mt-4 text-center text-[11px] font-medium text-slate-400">
-            <span class="font-bold text-[#0369A1]">Rent.Ar</span> · Registro de alquiler mensual
+        <footer class="mt-4 text-center text-[11px] font-medium text-slate-500">
+            <span class="font-bold text-blue-400">RentAR</span> · Gestión de alquileres
         </footer>
     </main>
 
     <!-- ========================================================= -->
     <!-- MODAL 1: AGREGAR / EDITAR CUOTA DE RENTA                  -->
     <!-- ========================================================= -->
-    <div id="form-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="animate-modal w-full max-w-md bg-white rounded-t-[24px] sm:rounded-[24px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+    <div id="form-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="animate-modal w-full max-w-md bg-[#0B1420] border border-blue-500/30 text-slate-100 rounded-t-[20px] sm:rounded-[18px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
 
             <div class="flex items-center justify-between mb-4">
                 <div>
-                    <h3 id="form-modal-title" class="text-[18px] font-bold text-slate-900">Nueva cuota de alquiler</h3>
-                    <p id="form-quarter-hint" class="text-[11.5px] font-medium text-[#0284C7] mt-0.5"></p>
+                    <h3 id="form-modal-title" class="text-[18px] font-bold text-white">Nueva cuota de alquiler</h3>
+                    <p id="form-quarter-hint" class="text-[11.5px] font-medium text-blue-400 mt-0.5"></p>
                 </div>
-                <button type="button" onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">
+                <button type="button" onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-[#162030] text-slate-300 flex items-center justify-center font-bold">
                     ✕
                 </button>
             </div>
@@ -222,8 +268,8 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Mes</label>
-                        <select id="entry-month" onchange="updateLiveFormTotal()" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[14px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[12px] font-semibold text-slate-300 mb-1">Mes</label>
+                        <select id="entry-month" onchange="updateLiveFormTotal()" required class="w-full bg-[#182232] border border-slate-700/80 rounded-[8px] px-3 py-2.5 text-[14px] font-medium text-white focus:outline-none focus:border-[#2563EB]">
                             <option value="enero">enero</option>
                             <option value="febrero">febrero</option>
                             <option value="marzo">marzo</option>
@@ -239,38 +285,38 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Año</label>
-                        <input id="entry-year" type="number" min="2020" max="2035" value="2026" oninput="updateLiveFormTotal()" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[14px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[12px] font-semibold text-slate-300 mb-1">Año</label>
+                        <input id="entry-year" type="number" min="2020" max="2035" value="2026" oninput="updateLiveFormTotal()" required class="w-full bg-[#182232] border border-slate-700/80 rounded-[8px] px-3 py-2.5 text-[14px] font-medium text-white focus:outline-none focus:border-[#2563EB]">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Alquiler base ($)</label>
-                        <input id="entry-base-amount" type="text" inputmode="decimal" placeholder="347132,12" oninput="updateLiveFormTotal()" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[15px] font-bold text-slate-900 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[12px] font-semibold text-slate-300 mb-1">Alquiler base ($)</label>
+                        <input id="entry-base-amount" type="text" inputmode="decimal" placeholder="347132,12" oninput="updateLiveFormTotal()" required class="w-full bg-[#182232] border border-slate-700/80 rounded-[8px] px-3 py-2.5 text-[15px] font-bold text-white focus:outline-none focus:border-[#2563EB]">
                     </div>
                     <div>
-                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Impuestos ($)</label>
-                        <input id="entry-tax-amount" type="text" inputmode="decimal" placeholder="62867,88" oninput="updateLiveFormTotal()" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[15px] font-bold text-slate-900 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[12px] font-semibold text-slate-300 mb-1">Impuestos ($)</label>
+                        <input id="entry-tax-amount" type="text" inputmode="decimal" placeholder="62867,88" oninput="updateLiveFormTotal()" required class="w-full bg-[#182232] border border-slate-700/80 rounded-[8px] px-3 py-2.5 text-[15px] font-bold text-white focus:outline-none focus:border-[#2563EB]">
                     </div>
                 </div>
 
-                <div class="bg-[#F0F9FF] border border-[#BAE6FD] rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+                <div class="bg-[#121C2B] border border-blue-500/25 rounded-[10px] px-3.5 py-2.5 flex items-center justify-between">
                     <div>
-                        <span class="text-[12.5px] font-semibold text-[#0369A1] block">Total del mes</span>
-                        <span class="text-[10.5px] text-slate-500">Ventana 01 al 20 (+3% c/5 días)</span>
+                        <span class="text-[12.5px] font-semibold text-blue-300 block">Total del mes</span>
+                        <span class="text-[10.5px] text-slate-400">Ventana 01 al 20 (+3% c/5 días)</span>
                     </div>
-                    <span id="form-live-total" class="text-[16.5px] font-extrabold text-[#0284C7]">$ 410.000</span>
+                    <span id="form-live-total" class="text-[16.5px] font-extrabold text-blue-400">$ 410.000</span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Límite sin mora / Cierre</label>
-                        <input id="entry-due-date" type="date" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[12px] font-semibold text-slate-300 mb-1">Límite sin mora / Cierre</label>
+                        <input id="entry-due-date" type="date" class="w-full bg-[#182232] border border-slate-700/80 rounded-[8px] px-3 py-2.5 text-[13.5px] font-medium text-white focus:outline-none focus:border-[#2563EB]">
                     </div>
                     <div>
-                        <label class="block text-[12px] font-semibold text-slate-600 mb-1">Modalidad</label>
-                        <select id="entry-method" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[12px] font-semibold text-slate-300 mb-1">Modalidad</label>
+                        <select id="entry-method" class="w-full bg-[#182232] border border-slate-700/80 rounded-[8px] px-3 py-2.5 text-[13.5px] font-medium text-white focus:outline-none focus:border-[#2563EB]">
                             <option value="Transferencia">Transferencia</option>
                             <option value="Débito Automático">Débito Automático</option>
                             <option value="Efectivo">Efectivo</option>
@@ -280,46 +326,46 @@
                 </div>
 
                 <div>
-                    <label class="block text-[12px] font-semibold text-slate-600 mb-1">Estado del pago</label>
+                    <label class="block text-[12px] font-semibold text-slate-300 mb-1">Estado del pago</label>
                     <div class="grid grid-cols-2 gap-2.5">
                         <label class="cursor-pointer">
                             <input type="radio" name="entry-status" value="pending" checked onchange="toggleFormPaidDateField()" class="peer sr-only">
-                            <div class="text-center py-2.5 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-600 peer-checked:bg-[#FEF3C7] peer-checked:border-amber-400 peer-checked:text-[#B45309] transition">
+                            <div class="text-center py-2.5 rounded-[8px] border border-slate-700 bg-[#121C2B] text-[13.5px] font-semibold text-slate-300 peer-checked:bg-amber-950/70 peer-checked:border-amber-400 peer-checked:text-amber-300 transition">
                                 Pendiente !
                             </div>
                         </label>
                         <label class="cursor-pointer">
                             <input type="radio" name="entry-status" value="paid" onchange="toggleFormPaidDateField()" class="peer sr-only">
-                            <div class="text-center py-2.5 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
+                            <div class="text-center py-2.5 rounded-[8px] border border-slate-700 bg-[#121C2B] text-[13.5px] font-semibold text-slate-300 peer-checked:bg-emerald-950/70 peer-checked:border-emerald-400 peer-checked:text-emerald-300 transition">
                                 Pagado ✓
                             </div>
                         </label>
                     </div>
                 </div>
 
-                <div id="form-paid-date-wrapper" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div id="form-paid-date-wrapper" class="hidden bg-[#121C2B] border border-slate-700/70 rounded-[10px] p-3">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex-1">
-                            <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Fecha efectiva de pago</label>
-                            <input id="entry-paid-date" type="date" onchange="updateLiveFormTotal()" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-[13.5px] font-medium text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                            <label class="block text-[11.5px] font-semibold text-slate-300 mb-1">Fecha efectiva de pago</label>
+                            <input id="entry-paid-date" type="date" onchange="updateLiveFormTotal()" class="w-full bg-[#182232] border border-slate-700 rounded-[8px] px-2.5 py-2 text-[13.5px] font-medium text-white focus:outline-none focus:border-[#2563EB]">
                         </div>
                         <div id="form-mora-badge" class="text-right shrink-0 pt-4">
-                            <span class="inline-block text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">En término (0%)</span>
+                            <span class="inline-block text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30">En término (0%)</span>
                         </div>
                     </div>
-                    <p id="form-mora-detail" class="text-[11px] text-slate-500 mt-1.5">Días 01 al 05 sin recargo · Días 06 al 20 aplica +3% cada 5 días.</p>
+                    <p id="form-mora-detail" class="text-[11px] text-slate-400 mt-1.5">Días 01 al 05 sin recargo · Días 06 al 20 aplica +3% cada 5 días.</p>
                 </div>
 
                 <div>
-                    <label class="block text-[12px] font-semibold text-slate-600 mb-1">Notas / Comprobante (opcional)</label>
-                    <input id="entry-notes" type="text" placeholder="Ej: Transferencia enviada, expensas incluidas..." class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2.5 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                    <label class="block text-[12px] font-semibold text-slate-300 mb-1">Notas / Comprobante (opcional)</label>
+                    <input id="entry-notes" type="text" placeholder="Ej: Transferencia enviada, expensas incluidas..." class="w-full bg-[#182232] border border-slate-700/80 rounded-[8px] px-3 py-2.5 text-[13.5px] text-white focus:outline-none focus:border-[#2563EB]">
                 </div>
 
                 <div class="pt-2 flex gap-2.5">
-                    <button type="button" onclick="closeFormModal()" class="flex-1 py-3 rounded-full bg-slate-100 text-slate-700 font-semibold text-[14px]">
+                    <button type="button" onclick="closeFormModal()" class="flex-1 py-3 rounded-[8px] bg-[#162030] border border-slate-700 text-slate-200 font-semibold text-[14px]">
                         Cancelar
                     </button>
-                    <button type="submit" class="flex-1 py-3 rounded-full bg-[#0284C7] active:bg-[#0369A1] text-white font-semibold text-[14px] shadow-sm">
+                    <button type="submit" class="flex-1 py-3 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-[14px] shadow-sm">
                         Guardar cuota
                     </button>
                 </div>
@@ -330,63 +376,63 @@
     <!-- ========================================================= -->
     <!-- MODAL 2: DETALLE Y ACCIÓN RÁPIDA DE PAGO                  -->
     <!-- ========================================================= -->
-    <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="animate-modal w-full max-w-md bg-white rounded-t-[24px] sm:rounded-[24px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="animate-modal w-full max-w-md bg-[#0B1420] border border-blue-500/30 text-slate-100 rounded-t-[20px] sm:rounded-[18px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
 
             <div class="flex items-start justify-between mb-3">
                 <div>
-                    <span id="detail-badge" class="inline-block text-[12px] font-semibold px-3 py-1 rounded-full bg-[#E0F2FE] text-[#0284C7] mb-2">
+                    <span id="detail-badge" class="inline-block text-[12px] font-semibold px-3 py-1 rounded-full bg-blue-950/80 border border-blue-500/30 text-blue-300 mb-2">
                         Transferencia
                     </span>
-                    <h3 id="detail-title" class="text-[20px] font-bold text-slate-900 leading-tight">
+                    <h3 id="detail-title" class="text-[20px] font-bold text-white leading-tight">
                         Cuota mensual diciembre 2026
                     </h3>
-                    <p id="detail-due" class="text-[13px] text-slate-500 mt-1">Ventana de pago: 01/12 al 20/12/2026</p>
+                    <p id="detail-due" class="text-[13px] text-slate-400 mt-1">Ventana de pago: 01/12 al 20/12/2026</p>
                 </div>
-                <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">
+                <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-[#162030] text-slate-300 flex items-center justify-center font-bold">
                     ✕
                 </button>
             </div>
 
-            <div id="detail-summary-box" class="bg-[#F0F9FF] border border-[#BAE6FD] rounded-2xl p-4 my-3.5">
+            <div id="detail-summary-box" class="bg-[#121C2B] border border-blue-500/25 rounded-[12px] p-4 my-3.5">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p id="detail-amount-label" class="text-[12px] font-medium text-slate-500">Monto total</p>
-                        <p id="detail-amount" class="text-[24px] font-extrabold text-slate-900">$ 410.000</p>
+                        <p id="detail-amount-label" class="text-[12px] font-medium text-slate-400">Monto total</p>
+                        <p id="detail-amount" class="text-[24px] font-extrabold text-white">$ 410.000</p>
                     </div>
                     <span id="detail-status-pill" class="px-3 py-1 rounded-full text-[12.5px] font-bold">
                         Pendiente !
                     </span>
                 </div>
-                <div id="detail-breakdown" class="mt-2.5 pt-2.5 border-t border-slate-200/70 space-y-1 text-[12px] text-slate-600">
+                <div id="detail-breakdown" class="mt-2.5 pt-2.5 border-t border-slate-700/70 space-y-1 text-[12px] text-slate-300">
                     <span>Base: $ 347.132,12</span>
                     <span>Impuestos: $ 62.867,88</span>
                 </div>
             </div>
 
             <!-- Selector rápido de fecha de pago cuando está pendiente -->
-            <div id="detail-pending-payment-box" class="hidden bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5 mb-3.5">
+            <div id="detail-pending-payment-box" class="hidden bg-amber-950/35 border border-amber-500/35 rounded-[12px] p-3.5 mb-3.5">
                 <div class="flex items-center justify-between gap-3">
                     <div>
-                        <label for="detail-pay-date-input" class="block text-[12px] font-bold text-amber-900">Fecha en que abonás</label>
-                        <p id="detail-pay-preview-text" class="text-[11.5px] font-medium text-amber-700 mt-0.5">Día 1: en término (0% recargo)</p>
+                        <label for="detail-pay-date-input" class="block text-[12px] font-bold text-amber-300">Fecha en que abonás</label>
+                        <p id="detail-pay-preview-text" class="text-[11.5px] font-medium text-amber-200/80 mt-0.5">Día 1: en término (0% recargo)</p>
                     </div>
-                    <input id="detail-pay-date-input" type="date" onchange="previewDetailPaymentDate()" class="bg-white border border-amber-300 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                    <input id="detail-pay-date-input" type="date" onchange="previewDetailPaymentDate()" class="bg-[#182232] border border-amber-500/40 rounded-[8px] px-2.5 py-2 text-[13px] font-semibold text-white focus:outline-none focus:border-[#2563EB]">
                 </div>
             </div>
 
-            <div id="detail-extra-info" class="space-y-1.5 text-[13.5px] text-slate-600 mb-4 px-1"></div>
+            <div id="detail-extra-info" class="space-y-1.5 text-[13.5px] text-slate-300 mb-4 px-1"></div>
 
-            <button type="button" id="toggle-paid-btn" onclick="togglePaidStatus()" class="w-full py-3.5 px-5 rounded-full font-bold text-[15px] text-white bg-[#0284C7] active:bg-[#0369A1] shadow-sm transition mb-2.5 flex items-center justify-center gap-2">
+            <button type="button" id="toggle-paid-btn" onclick="togglePaidStatus()" class="w-full py-3.5 px-5 rounded-[8px] font-bold text-[15px] text-white bg-[#2563EB] hover:bg-[#1D4ED8] shadow-sm transition mb-2.5 flex items-center justify-center gap-2">
                 Confirmar pago ahora ✓
             </button>
 
             <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" onclick="editCurrentDetail()" class="py-2.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[13.5px] active:bg-slate-200 transition">
+                <button type="button" onclick="editCurrentDetail()" class="py-2.5 rounded-[8px] bg-[#162030] border border-slate-700 text-slate-200 font-semibold text-[13.5px] hover:bg-[#1E2B40] transition">
                     Editar datos
                 </button>
-                <button type="button" onclick="confirmDeleteEntry(event)" class="py-2.5 rounded-full bg-rose-50 text-rose-600 font-semibold text-[13.5px] active:bg-rose-100 transition">
+                <button type="button" onclick="confirmDeleteEntry(event)" class="py-2.5 rounded-[8px] bg-rose-950/60 border border-rose-500/30 text-rose-300 font-semibold text-[13.5px] hover:bg-rose-950/90 transition">
                     Eliminar
                 </button>
             </div>
@@ -394,43 +440,43 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- MODAL 3: RESPALDO E INSTRUCCIONES SAFARI IPHONE          -->
+    <!-- MODAL 3: RESPALDO E INSTRUCCIONES                         -->
     <!-- ========================================================= -->
-    <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="animate-modal w-full max-w-md bg-white rounded-t-[24px] sm:rounded-[24px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+    <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="animate-modal w-full max-w-md bg-[#0B1420] border border-blue-500/30 text-slate-100 rounded-t-[20px] sm:rounded-[18px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
 
             <div class="flex items-center justify-between mb-3">
                 <div class="flex items-center gap-2">
-                    <span class="brand-wordmark text-[16px] text-slate-900 flex items-center gap-1">
-                        <span>Rent</span><span class="brand-tld-pill">.AR</span>
+                    <span class="font-extrabold text-[16px] text-white">
+                        Rent<span class="text-blue-400">AR</span>
                     </span>
-                    <h3 class="text-[17px] font-bold text-slate-900">· Respaldo</h3>
+                    <h3 class="text-[17px] font-bold text-white">· Respaldo</h3>
                 </div>
-                <button type="button" onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">
+                <button type="button" onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-[#162030] text-slate-300 flex items-center justify-center font-bold">
                     ✕
                 </button>
             </div>
 
-            <div class="bg-[#F0F9FF] border border-[#BAE6FD] rounded-2xl p-3.5 mb-4 text-[12.5px] text-[#0369A1] leading-relaxed">
-                <p class="font-bold text-[#0284C7] mb-1">Reglas de ajuste y mora:</p>
+            <div class="bg-[#121C2B] border border-blue-500/25 rounded-[12px] p-3.5 mb-4 text-[12.5px] text-slate-300 leading-relaxed">
+                <p class="font-bold text-blue-400 mb-1">Reglas de ajuste y mora:</p>
                 <p>• <strong>Suba trimestral:</strong> +5% base y +2% impuestos cada 3 meses (tope $ 410.000).<br>• <strong>Ventana de pago:</strong> Del 01 al 20 de cada mes. Días 01–05 sin recargo; a partir del día 06 suma <strong>+3% cada 5 días</strong> por mora.</p>
             </div>
 
             <div class="space-y-3">
                 <div>
-                    <label class="block text-[12px] font-semibold text-slate-600 mb-1">Copia de seguridad (JSON)</label>
-                    <textarea id="backup-json-area" rows="4" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[11px] font-mono text-slate-700 focus:outline-none focus:border-[#0284C7]"></textarea>
+                    <label class="block text-[12px] font-semibold text-slate-300 mb-1">Copia de seguridad (JSON)</label>
+                    <textarea id="backup-json-area" rows="4" class="w-full bg-[#182232] border border-slate-700 rounded-[8px] p-2.5 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-[#2563EB]"></textarea>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" onclick="copyBackupJSON()" class="py-2.5 px-3 rounded-full bg-[#0284C7] text-white font-semibold text-[13px] active:bg-[#0369A1]">
+                    <button type="button" onclick="copyBackupJSON()" class="py-2.5 px-3 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-[13px]">
                         Copiar respaldo
                     </button>
-                    <button type="button" onclick="importBackupJSON()" class="py-2.5 px-3 rounded-full bg-slate-100 text-slate-700 font-semibold text-[13px] active:bg-slate-200">
+                    <button type="button" onclick="importBackupJSON()" class="py-2.5 px-3 rounded-[8px] bg-[#162030] border border-slate-700 text-slate-200 font-semibold text-[13px]">
                         Restaurar JSON
                     </button>
                 </div>
-                <button type="button" onclick="resetDefault2026Schedule()" class="w-full py-2.5 px-3 rounded-full bg-[#E0F2FE] text-[#0369A1] font-semibold text-[12.5px] active:bg-[#BAE6FD] transition">
+                <button type="button" onclick="resetDefault2026Schedule()" class="w-full py-2.5 px-3 rounded-[8px] bg-blue-950/60 border border-blue-500/30 text-blue-300 font-semibold text-[12.5px] hover:bg-blue-950 transition">
                     Restaurar cronograma trimestral 2026
                 </button>
             </div>
@@ -440,66 +486,66 @@
     <!-- ========================================================= -->
     <!-- MODAL 4: CONFIGURACIÓN DE BASE DE DATOS EN GITHUB         -->
     <!-- ========================================================= -->
-    <div id="github-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="animate-modal w-full max-w-md bg-white rounded-t-[24px] sm:rounded-[24px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+    <div id="github-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="animate-modal w-full max-w-md bg-[#0B1420] border border-blue-500/30 text-slate-100 rounded-t-[20px] sm:rounded-[18px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
 
             <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-full bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
+                    <div class="w-8 h-8 rounded-full bg-blue-950/80 border border-blue-500/30 text-blue-400 flex items-center justify-center">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
                         </svg>
                     </div>
-                    <h3 class="text-[18px] font-bold text-slate-900">Base de datos GitHub</h3>
+                    <h3 class="text-[18px] font-bold text-white">Base de datos GitHub</h3>
                 </div>
-                <button type="button" onclick="closeGithubModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">
+                <button type="button" onclick="closeGithubModal()" class="w-8 h-8 rounded-full bg-[#162030] text-slate-300 flex items-center justify-center font-bold">
                     ✕
                 </button>
             </div>
 
-            <p class="text-[12.5px] text-slate-600 leading-relaxed mb-3.5">
-                Conectá tu repositorio para guardar y sincronizar <strong>datos.json</strong> automáticamente cada vez que registrás o editás un pago.
+            <p class="text-[12.5px] text-slate-400 leading-relaxed mb-3.5">
+                Conectá tu repositorio para guardar y sincronizar <strong class="text-slate-200">datos.json</strong> automáticamente cada vez que registrás o editás un pago.
             </p>
 
             <form id="github-config-form" onsubmit="handleGithubConfigSave(event)" class="space-y-3">
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Usuario / Owner</label>
-                        <input id="gh-owner" type="text" required placeholder="tu-usuario" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[11.5px] font-semibold text-slate-300 mb-1">Usuario / Owner</label>
+                        <input id="gh-owner" type="text" required placeholder="tu-usuario" class="w-full bg-[#182232] border border-slate-700 rounded-[8px] px-3 py-2 text-[13.5px] text-white focus:outline-none focus:border-[#2563EB]">
                     </div>
                     <div>
-                        <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Repositorio</label>
-                        <input id="gh-repo" type="text" required placeholder="mi-renta" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[11.5px] font-semibold text-slate-300 mb-1">Repositorio</label>
+                        <input id="gh-repo" type="text" required placeholder="mi-renta" class="w-full bg-[#182232] border border-slate-700 rounded-[8px] px-3 py-2 text-[13.5px] text-white focus:outline-none focus:border-[#2563EB]">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Rama (Branch)</label>
-                        <input id="gh-branch" type="text" value="main" required placeholder="main" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[11.5px] font-semibold text-slate-300 mb-1">Rama (Branch)</label>
+                        <input id="gh-branch" type="text" value="main" required placeholder="main" class="w-full bg-[#182232] border border-slate-700 rounded-[8px] px-3 py-2 text-[13.5px] text-white focus:outline-none focus:border-[#2563EB]">
                     </div>
                     <div>
-                        <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Archivo JSON</label>
-                        <input id="gh-path" type="text" value="apps/datos.json" required placeholder="apps/datos.json" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] text-slate-800 focus:outline-none focus:border-[#0284C7]">
+                        <label class="block text-[11.5px] font-semibold text-slate-300 mb-1">Archivo JSON</label>
+                        <input id="gh-path" type="text" value="apps/datos.json" required placeholder="apps/datos.json" class="w-full bg-[#182232] border border-slate-700 rounded-[8px] px-3 py-2 text-[13.5px] text-white focus:outline-none focus:border-[#2563EB]">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-[11.5px] font-semibold text-slate-600 mb-1">Personal Access Token (PAT)</label>
-                    <input id="gh-token" type="password" required placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 text-[13.5px] font-mono text-slate-800 focus:outline-none focus:border-[#0284C7]">
-                    <p class="text-[11px] text-slate-500 mt-1">
-                        Requiere permiso <strong>Contents: Read and write</strong> sobre este repositorio. Se guarda solo en este dispositivo.
+                    <label class="block text-[11.5px] font-semibold text-slate-300 mb-1">Personal Access Token (PAT)</label>
+                    <input id="gh-token" type="password" required placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full bg-[#182232] border border-slate-700 rounded-[8px] px-3 py-2 text-[13.5px] font-mono text-white focus:outline-none focus:border-[#2563EB]">
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        Requiere permiso <strong class="text-slate-200">Contents: Read and write</strong> sobre este repositorio. Se guarda solo en este dispositivo.
                     </p>
                 </div>
 
-                <div id="gh-feedback-box" class="hidden rounded-xl p-2.5 text-[12px] font-medium"></div>
+                <div id="gh-feedback-box" class="hidden rounded-[8px] p-2.5 text-[12px] font-medium"></div>
 
                 <div class="pt-1 space-y-2">
-                    <button type="submit" id="gh-sync-now-btn" class="w-full py-3 px-4 rounded-full bg-[#0284C7] active:bg-[#0369A1] text-white font-semibold text-[14px] shadow-sm transition">
+                    <button type="submit" id="gh-sync-now-btn" class="w-full py-3 px-4 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-[14px] shadow-sm transition">
                         Probar y Sincronizar ahora
                     </button>
-                    <button type="button" id="gh-disconnect-btn" onclick="disconnectGithub()" class="hidden w-full py-2.5 px-4 rounded-full bg-rose-50 text-rose-600 font-semibold text-[13px] active:bg-rose-100 transition">
+                    <button type="button" id="gh-disconnect-btn" onclick="disconnectGithub()" class="hidden w-full py-2.5 px-4 rounded-[8px] bg-rose-950/60 border border-rose-500/30 text-rose-300 font-semibold text-[13px] hover:bg-rose-950 transition">
                         Desconectar repositorio
                     </button>
                 </div>
@@ -508,7 +554,7 @@
     </div>
 
     <!-- Toast de notificación flotante -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-slate-900/90 text-white text-[13px] font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-[#121C2B] border border-blue-500/35 text-white text-[13px] font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
         Guardado correctamente
     </div>
 
@@ -1058,11 +1104,11 @@
             currentStatusFilter = filter;
             document.querySelectorAll('.filter-tab').forEach(btn => {
                 if (btn.dataset.filter === filter) {
-                    btn.classList.add('bg-white', 'text-[#0284C7]', 'shadow-xs');
-                    btn.classList.remove('text-[#0369A1]');
+                    btn.classList.add('bg-[#2563EB]', 'text-white', 'shadow-xs');
+                    btn.classList.remove('text-slate-300');
                 } else {
-                    btn.classList.remove('bg-white', 'text-[#0284C7]', 'shadow-xs');
-                    btn.classList.add('text-[#0369A1]');
+                    btn.classList.remove('bg-[#2563EB]', 'text-white', 'shadow-xs');
+                    btn.classList.add('text-slate-300');
                 }
             });
             renderRentList();
@@ -1087,10 +1133,10 @@
             const pendingCount = byYear.filter(i => i.status === 'pending').length;
             if (pendingCount > 0) {
                 summaryBadge.textContent = pendingCount === 1 ? '1 pendiente !' : `${pendingCount} pendientes !`;
-                summaryBadge.className = 'text-[12px] font-bold text-[#B45309] bg-[#FEF3C7] border border-amber-300/80 px-2.5 py-0.5 rounded-full shrink-0';
+                summaryBadge.className = 'text-[12px] font-bold text-amber-300 bg-amber-950/75 border border-amber-500/35 px-2.5 py-0.5 rounded-full shrink-0';
             } else {
                 summaryBadge.textContent = 'Al día ✓';
-                summaryBadge.className = 'text-[12px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full shrink-0';
+                summaryBadge.className = 'text-[12px] font-semibold text-emerald-300 bg-emerald-950/70 border border-emerald-500/30 px-2.5 py-0.5 rounded-full shrink-0';
             }
 
             const paidSum = byYear
@@ -1127,21 +1173,21 @@
                 let cardBorderClass = '';
 
                 if (!isPaid) {
-                    badgeHTML = `<span class="inline-flex items-center gap-1 bg-[#FEF3C7] text-[#B45309] border border-amber-300/70 text-[12px] font-bold px-3 py-1 rounded-full">Pendiente !</span>`;
-                    topLeftText = `<p class="text-[12px] font-semibold text-[#B45309] mb-2">Ventana: ${formatPaymentWindow(item.month, item.year, item.dueDate)}</p>`;
-                    cardBorderClass = 'border-amber-300/90 bg-gradient-to-br from-white to-[#FFFBEB]/60';
+                    badgeHTML = `<span class="inline-flex items-center gap-1 bg-amber-950/80 text-amber-300 border border-amber-500/40 text-[12px] font-bold px-3 py-1 rounded-full">Pendiente !</span>`;
+                    topLeftText = `<p class="text-[12px] font-semibold text-amber-300 mb-2">Ventana: ${formatPaymentWindow(item.month, item.year, item.dueDate)}</p>`;
+                    cardBorderClass = 'border-amber-500/40 bg-[#141E2E]';
                 } else if (isLatePaid) {
                     const pctLabel = Math.round(calc.lateFeeRate * 100);
-                    badgeHTML = `<span class="inline-flex items-center gap-1 bg-[#FEE2E2] text-[#B91C1C] border border-rose-200 text-[11.5px] font-bold px-2.5 py-1 rounded-full">Abonado con mora !</span>`;
-                    topLeftText = `<p class="text-[12px] font-semibold text-[#B91C1C] mb-2">Abonado fuera de término: ${escapeHTML(item.paidDate)} (+${pctLabel}%)</p>`;
-                    cardBorderClass = 'border-rose-200/90 bg-gradient-to-br from-white to-[#FEF2F2]/50';
+                    badgeHTML = `<span class="inline-flex items-center gap-1 bg-rose-950/80 text-rose-300 border border-rose-500/40 text-[11.5px] font-bold px-2.5 py-1 rounded-full">Abonado con mora !</span>`;
+                    topLeftText = `<p class="text-[12px] font-semibold text-rose-300 mb-2">Abonado fuera de término: ${escapeHTML(item.paidDate)} (+${pctLabel}%)</p>`;
+                    cardBorderClass = 'border-rose-500/40 bg-[#171828]';
                 } else {
-                    badgeHTML = `<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[12px] font-semibold px-3 py-1 rounded-full">Pagado ✓</span>`;
+                    badgeHTML = `<span class="inline-flex items-center gap-1 bg-emerald-950/75 text-emerald-300 border border-emerald-500/35 text-[12px] font-semibold px-3 py-1 rounded-full">Pagado ✓</span>`;
                     const paidLabel = isEarlyPaid ? 'Abonado anticipado' : 'Abonado';
                     topLeftText = item.paidDate
-                        ? `<p class="text-[12.5px] font-medium text-emerald-600/90 mb-2">${paidLabel}: ${escapeHTML(item.paidDate)}</p>`
+                        ? `<p class="text-[12.5px] font-medium text-emerald-300/90 mb-2">${paidLabel}: ${escapeHTML(item.paidDate)}</p>`
                         : '';
-                    cardBorderClass = 'border-emerald-100/80 bg-white';
+                    cardBorderClass = 'border-slate-700/75 bg-[#121C2B]';
                 }
 
                 const breakdownText = taxVal > 0
@@ -1149,20 +1195,20 @@
                     : `Base ${formatARS(baseVal)}`;
 
                 const lateLineHTML = isLatePaid
-                    ? `<p class="text-[11px] font-semibold text-[#B91C1C] mt-0.5">+ Recargo por mora (${Math.round(calc.lateFeeRate * 100)}%): ${formatARS(calc.lateFeeAmount)}</p>`
+                    ? `<p class="text-[11px] font-semibold text-rose-300 mt-0.5">+ Recargo por mora (${Math.round(calc.lateFeeRate * 100)}%): ${formatARS(calc.lateFeeAmount)}</p>`
                     : '';
 
                 const card = document.createElement('article');
                 card.onclick = () => openDetailModal(item.id);
-                card.className = `rounded-[16px] p-4 shadow-[0_1px_4px_rgba(15,23,42,0.04)] active:scale-[0.99] transition cursor-pointer border ${cardBorderClass}`;
+                card.className = `rounded-[12px] p-4 shadow-[0_4px_12px_rgba(0,0,0,0.28)] active:scale-[0.99] transition cursor-pointer border ${cardBorderClass}`;
 
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex-1 min-w-0">
                             ${topLeftText}
-                            <h3 class="text-[16.5px] font-bold text-[#1E293B] leading-[1.3]">
+                            <h3 class="text-[16.5px] font-bold text-white leading-[1.3]">
                                 Cuota mensual<br>
-                                <span class="font-bold text-[#1E293B]">${escapeHTML(item.month)} &nbsp;${item.year}</span>
+                                <span class="font-bold text-slate-100">${escapeHTML(item.month)} &nbsp;${item.year}</span>
                             </h3>
                         </div>
 
@@ -1170,10 +1216,10 @@
                             <div class="mb-2">
                                 ${badgeHTML}
                             </div>
-                            <p class="text-[17.5px] font-extrabold ${isLatePaid ? 'text-[#991B1B]' : 'text-[#0F172A]'} tracking-tight mt-auto">
+                            <p class="text-[17.5px] font-extrabold ${isLatePaid ? 'text-rose-200' : 'text-white'} tracking-tight mt-auto">
                                 ${formatARS(totalVal)}
                             </p>
-                            <p class="text-[11px] font-medium text-slate-500 mt-0.5">
+                            <p class="text-[11px] font-medium text-slate-400 mt-0.5">
                                 ${breakdownText}
                             </p>
                             ${lateLineHTML}
