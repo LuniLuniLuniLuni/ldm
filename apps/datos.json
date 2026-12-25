@@ -170,13 +170,13 @@
     "year": 2026,
     "baseAmount": 347132.12,
     "taxAmount": 62867.88,
-    "lateFeeRate": 0,
-    "lateFeeAmount": 0,
-    "amount": 410000,
+    "lateFeeRate": 0.09,
+    "lateFeeAmount": 36900,
+    "amount": 446900,
     "dueDate": "2026-12-20",
     "method": "Transferencia",
-    "status": "pending",
-    "paidDate": "",
+    "status": "paid",
+    "paidDate": "25/12/2026",
     "notes": "Trimestre 4 · Ventana habilitada del 01 al 20"
   },
   {
