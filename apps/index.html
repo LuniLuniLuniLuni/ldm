@@ -180,7 +180,7 @@
 
                     <!-- Selector de Año -->
                     <button id="btnYearSelector" type="button" onclick="toggleYearFilter()" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900/90 text-slate-200 border border-slate-700 hover:border-blue-500/50 active:scale-95 transition tabular-nums-strict">
-                        2026
+                        Todos
                     </button>
 
                     <!-- Botón Agregar (+) -->
@@ -730,7 +730,7 @@
 
         let payments = [];
         let activeStatusFilter = 'all';
-        let activeYearFilter = 2026;
+        let activeYearFilter = null;
         let selectedPaymentId = null;
         let ghConfig = { ...DEFAULT_GH_CONFIG };
         let ghFileSha = null;
