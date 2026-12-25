@@ -174,9 +174,9 @@
     "lateFeeAmount": 36900,
     "amount": 446900,
     "dueDate": "2026-12-20",
-    "method": "Transferencia",
+    "method": "Efectivo",
     "status": "paid",
-    "paidDate": "25/12/2026",
+    "paidDate": "17/12/2026",
     "notes": "Trimestre 4 · Ventana habilitada del 01 al 20"
   },
   {
