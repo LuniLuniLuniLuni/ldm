@@ -178,5 +178,20 @@
     "status": "pending",
     "paidDate": "",
     "notes": "Trimestre 4 · Ventana habilitada del 01 al 20"
+  },
+  {
+    "id": "rent-2027-01-1868",
+    "month": "enero",
+    "year": 2027,
+    "baseAmount": 299865.78,
+    "taxAmount": 59241.81,
+    "lateFeeRate": 0,
+    "lateFeeAmount": 0,
+    "amount": 359107.59,
+    "dueDate": "2027-01-20",
+    "method": "Efectivo",
+    "status": "pending",
+    "paidDate": "",
+    "notes": "Trimestre 1 · Ventana 01 al 10"
   }
 ]
